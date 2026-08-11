@@ -25,11 +25,14 @@ try {
 
     $from = trim((string) ($payload['from'] ?? ''));
     $to = trim((string) ($payload['to'] ?? ''));
+    $vehicle = trim((string) ($payload['vehicle'] ?? '2AxlesAuto'));
+    $payment = trim((string) ($payload['payment'] ?? 'tag'));
+
     if ($from === '' || $to === '') {
         Api::json(['ok' => false, 'error' => 'Both from and to are required.'], 422);
     }
 
-    Api::json($api->routeFromInputs($from, $to));
+    Api::json($api->routeFromInputs($from, $to, $vehicle, $payment));
 } catch (InvalidArgumentException $e) {
     Api::json(['ok' => false, 'error' => $e->getMessage()], 422);
 } catch (Throwable $e) {

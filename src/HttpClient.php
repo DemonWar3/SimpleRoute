@@ -13,11 +13,32 @@ final class HttpClient
     /** @return array<string, mixed>|list<mixed> */
     public function getJson(string $url, array $headers = []): array
     {
+        return $this->requestJson('GET', $url, null, $headers);
+    }
+
+    /** @param array<string, mixed> $payload @return array<string, mixed>|list<mixed> */
+    public function postJson(string $url, array $payload, array $headers = []): array
+    {
+        return $this->requestJson('POST', $url, $payload, $headers);
+    }
+
+    /** @param array<string, mixed>|null $payload @return array<string, mixed>|list<mixed> */
+    private function requestJson(string $method, string $url, ?array $payload, array $headers): array
+    {
         $userAgent = (string) $this->config->get('http.user_agent', 'SimpleRoute/1.0');
         $requestHeaders = array_merge([
             'Accept: application/json',
             'User-Agent: ' . $userAgent,
         ], $headers);
+
+        $body = null;
+        if ($payload !== null) {
+            $body = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            if ($body === false) {
+                throw new \RuntimeException('Unable to encode JSON request body.');
+            }
+            $requestHeaders[] = 'Content-Type: application/json';
+        }
 
         $attempts = 2;
         $lastError = null;
@@ -25,25 +46,25 @@ final class HttpClient
         for ($attempt = 1; $attempt <= $attempts; $attempt++) {
             try {
                 if (function_exists('curl_init')) {
-                    [$status, $body] = $this->requestWithCurl($url, $requestHeaders);
+                    [$status, $responseBody] = $this->requestWithCurl($method, $url, $requestHeaders, $body);
                 } else {
-                    [$status, $body] = $this->requestWithStreams($url, $requestHeaders);
+                    [$status, $responseBody] = $this->requestWithStreams($method, $url, $requestHeaders, $body);
                 }
 
                 if ($status >= 200 && $status < 300) {
-                    $decoded = json_decode($body, true);
+                    $decoded = json_decode($responseBody, true);
                     if (!is_array($decoded)) {
                         throw new \RuntimeException('Remote service returned invalid JSON.');
                     }
-
                     return $decoded;
                 }
 
+                $message = $this->extractRemoteError($responseBody) ?: ('Remote service returned HTTP ' . $status . '.');
                 if (!$this->isTransientStatus($status) || $attempt === $attempts) {
-                    throw new \RuntimeException('Remote service returned HTTP ' . $status . '.');
+                    throw new \RuntimeException($message);
                 }
 
-                $lastError = new \RuntimeException('Remote service returned HTTP ' . $status . '.');
+                $lastError = new \RuntimeException($message);
             } catch (\RuntimeException $e) {
                 $lastError = $e;
                 if ($attempt === $attempts) {
@@ -57,13 +78,29 @@ final class HttpClient
         throw $lastError ?? new \RuntimeException('Remote service request failed.');
     }
 
+    private function extractRemoteError(string $body): ?string
+    {
+        $decoded = json_decode($body, true);
+        if (!is_array($decoded)) {
+            return null;
+        }
+
+        foreach (['message', 'error', 'value'] as $key) {
+            if (isset($decoded[$key]) && is_string($decoded[$key]) && trim($decoded[$key]) !== '') {
+                return trim($decoded[$key]);
+            }
+        }
+
+        return null;
+    }
+
     private function isTransientStatus(int $status): bool
     {
-        return in_array($status, [408, 425, 500, 502, 503, 504], true);
+        return in_array($status, [408, 425, 429, 500, 502, 503, 504], true);
     }
 
     /** @param list<string> $headers @return array{0:int,1:string} */
-    private function requestWithCurl(string $url, array $headers): array
+    private function requestWithCurl(string $method, string $url, array $headers, ?string $body): array
     {
         $ch = curl_init($url);
         if ($ch === false) {
@@ -78,7 +115,12 @@ final class HttpClient
             CURLOPT_TIMEOUT => (int) $this->config->get('http.timeout', 15),
             CURLOPT_HTTPHEADER => $headers,
             CURLOPT_ENCODING => '',
+            CURLOPT_CUSTOMREQUEST => $method,
         ];
+
+        if ($body !== null) {
+            $options[CURLOPT_POSTFIELDS] = $body;
+        }
 
         if (defined('CURL_HTTP_VERSION_1_1')) {
             $options[CURLOPT_HTTP_VERSION] = CURL_HTTP_VERSION_1_1;
@@ -86,8 +128,8 @@ final class HttpClient
 
         curl_setopt_array($ch, $options);
 
-        $body = curl_exec($ch);
-        if ($body === false) {
+        $responseBody = curl_exec($ch);
+        if ($responseBody === false) {
             $error = curl_error($ch);
             curl_close($ch);
             throw new \RuntimeException('Remote service request failed: ' . $error);
@@ -96,11 +138,11 @@ final class HttpClient
         $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         curl_close($ch);
 
-        return [$status, $body];
+        return [$status, $responseBody];
     }
 
     /** @param list<string> $headers @return array{0:int,1:string} */
-    private function requestWithStreams(string $url, array $headers): array
+    private function requestWithStreams(string $method, string $url, array $headers, ?string $body): array
     {
         if (!filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOL)) {
             throw new \RuntimeException('Enable PHP cURL or allow_url_fopen for remote requests.');
@@ -108,8 +150,9 @@ final class HttpClient
 
         $context = stream_context_create([
             'http' => [
-                'method' => 'GET',
+                'method' => $method,
                 'header' => implode("\r\n", $headers),
+                'content' => $body ?? '',
                 'timeout' => (int) $this->config->get('http.timeout', 15),
                 'ignore_errors' => true,
                 'follow_location' => 1,
@@ -117,14 +160,14 @@ final class HttpClient
             ],
         ]);
 
-        $body = @file_get_contents($url, false, $context);
-        if ($body === false) {
+        $responseBody = @file_get_contents($url, false, $context);
+        if ($responseBody === false) {
             $lastError = error_get_last();
             throw new \RuntimeException('Remote service request failed: ' . ($lastError['message'] ?? 'unknown error'));
         }
 
         $status = $this->statusFromHeaders($http_response_header ?? []);
-        return [$status, $body];
+        return [$status, $responseBody];
     }
 
     /** @param list<string> $headers */
@@ -136,7 +179,6 @@ final class HttpClient
                 $status = (int) $matches[1];
             }
         }
-
         return $status;
     }
 }

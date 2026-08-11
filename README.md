@@ -1,52 +1,132 @@
 # SimpleRoute
 
-SimpleRoute is a small PHP route-planning application for finding a practical route between two locations. It includes a responsive browser interface, a JSON API, and lightweight PHP/JavaScript SDK clients so the same routing service can be reused from another website or application.
+SimpleRoute is a PHP route-planning project built for local XAMPP use, self-hosted deployments, and reuse from other websites through a JSON API or lightweight SDK clients.
 
-The default setup uses Nominatim for final geocoding, Photon for type-ahead address suggestions, OSRM for routing, Leaflet for map rendering, and Font Awesome Free for interface icons. No database or API key is required for a local XAMPP demo.
+Enter two addresses, place names, coordinates, or map points and SimpleRoute draws the route, shows distance and travel time, lists the main roads used, detects named bridges/tunnels and ferry crossings from route steps, and can add vehicle-specific toll totals and toll-facility details when a toll-data provider is configured.
 
-> The public Nominatim, Photon, and OSRM endpoints are suitable for development and light demonstration traffic. For a public production deployment, configure your own instances or a provider whose capacity and usage terms match your traffic.
+The default stack uses Leaflet for the map, OpenStreetMap tiles, Photon for type-ahead place search, Nominatim for final geocoding, and OSRM for routing. Toll pricing is an optional server-side TollGuru integration so API keys never need to be exposed in browser JavaScript.
 
 ## Features
 
-- Route calculation between two addresses, place names, or latitude/longitude pairs
-- Interactive Leaflet map with start/end markers and route geometry
-- Address autocomplete with selectable type-ahead results
-- Street and satellite map modes with street-tile fallback for failed satellite tiles
-- Click twice on the map to create a route without typing an address
-- Distance, estimated driving time, and number of route alternatives compared
-- Selects the shortest-distance result among the alternatives returned by OSRM
-- English-first interface with an optional Turkish mode; the selected language is saved in browser local storage
-- REST endpoints for autocomplete, geocoding, and routing
-- PHP SDK client and browser JavaScript SDK client
-- Multi-domain CORS support, including wildcard subdomains
-- File cache for repeated geocoding/routing queries
-- Nominatim request throttling and a simple per-IP API rate limit
-- Provider URLs are configurable, so Nominatim, Photon, OSRM, and tile sources can be replaced or self-hosted
+- Two-location route planning using addresses, place names, coordinates, or map clicks
+- Responsive Leaflet map with route geometry and start/end markers
+- Address autocomplete with mouse and keyboard navigation
+- English-first UI with optional Turkish mode saved in `localStorage`
+- Street and satellite map modes
+- Distance and estimated travel time
+- Main-road breakdown with approximate distance traveled on each road
+- Named bridge and tunnel detection from route steps
+- Ferry / water-crossing detection when routing data reports a ferry step
+- Optional live toll intelligence for the exact selected route polyline
+- Vehicle-specific toll requests for car/SUV, motorcycle, light commercial, 2-axle truck, and 2-axle bus
+- Toll payment views for electronic tag/pass, cash, prepaid card, credit card, and plate billing when the provider supplies those rates
+- Total toll cost plus individual toll-road / toll-facility details
+- Toll locations displayed as markers on the map when coordinates are available
+- REST API for search, geocoding, routing, route details, and toll results
+- PHP SDK and browser JavaScript SDK
+- Multi-domain CORS, including wildcard subdomains
+- File-based cache and simple per-IP rate limiting
+- Provider URLs configurable for self-hosted or production replacements
 - No database required
-- PHP 8.1+ and XAMPP-friendly structure
+- PHP 8.1+ / XAMPP friendly
 - MIT licensed
+
+## Important note about toll prices
+
+Routing itself does not require an API key. Accurate toll prices are different: tolls depend on the road, vehicle class, payment method, time, and local toll rules, and OpenStreetMap/OSRM do not provide a complete live price database.
+
+SimpleRoute therefore keeps normal routing fully usable without a paid service and makes toll pricing an optional backend provider. The included TollGuru adapter sends the complete selected OSRM route polyline to the toll service so the toll result matches the route drawn by SimpleRoute instead of calculating an unrelated route only from the origin and destination.
+
+If no toll API key is configured, the route still works and the interface clearly marks toll prices as not configured rather than inventing a price or incorrectly showing zero.
 
 ## Requirements
 
 - PHP 8.1 or newer
-- PHP cURL extension **or** `allow_url_fopen` enabled
-- Apache (XAMPP is fine)
-- Internet access for the default map, geocoding, and routing services
+- Apache; XAMPP works well
+- PHP cURL extension **or** `allow_url_fopen`
+- Internet access for the default external map/geocoding/routing providers
+- Optional TollGuru API key for live toll prices
 
 ## XAMPP installation
 
-1. Copy the project folder to your XAMPP `htdocs` directory.
-2. Rename the folder to `simpleroute` if you want the examples below to work unchanged.
-3. Make sure Apache is running.
+1. Copy the project folder into `C:\xampp\htdocs\`.
+2. Keep the folder name as `simpleroute`, or use another name if you prefer.
+3. Start Apache from XAMPP.
 4. Open `http://localhost/simpleroute/`.
 
-There is no database installation step.
+No database setup is required.
 
-The application prefers PHP cURL when it is available and falls back to PHP streams when `allow_url_fopen` is enabled.
+## Toll setup
+
+Do not place a real API key in `config/app.php` before publishing the repository.
+
+Copy:
+
+```text
+config/local.example.php
+```
+
+to:
+
+```text
+config/local.php
+```
+
+and set your key:
+
+```php
+<?php
+
+return [
+    'tolls' => [
+        'api_key' => 'YOUR_TOLLGURU_API_KEY',
+    ],
+];
+```
+
+`config/local.php` is ignored by Git so local credentials do not get pushed to GitHub.
+
+You can also use an environment variable:
+
+```text
+SIMPLEROUTE_TOLLGURU_API_KEY=your-key
+```
+
+Optional toll-provider base URL:
+
+```text
+SIMPLEROUTE_TOLLGURU_URL=https://apis.tollguru.com
+```
+
+The adapter uses TollGuru's complete-polyline endpoint so the toll lookup follows the actual route geometry returned by OSRM. The API key is used only in PHP and is never sent to the browser.
+
+## Vehicle and payment options
+
+The browser and SDK can request one of these included vehicle profiles:
+
+```text
+2AxlesAuto
+2AxlesMotorcycle
+2AxlesLCV
+2AxlesTruck
+2AxlesBus
+```
+
+Payment values:
+
+```text
+tag
+cash
+prepaidCard
+creditCard
+licensePlate
+```
+
+Availability depends on the toll system and provider response. For example, a route may support an electronic transponder/tag price but not a cash price.
 
 ## Configuration
 
-The default configuration is in `config/app.php`. Every important provider setting can also be supplied through environment variables.
+The default configuration lives in `config/app.php`. Local overrides can be placed in `config/local.php`.
 
 ### Multiple domains / CORS
 
@@ -56,7 +136,7 @@ The API is public by default:
 'allowed_origins' => ['*'],
 ```
 
-To allow only selected sites:
+For selected domains:
 
 ```php
 'allowed_origins' => [
@@ -66,13 +146,13 @@ To allow only selected sites:
 ],
 ```
 
-The equivalent environment variable is a comma-separated list:
+Environment variable form:
 
 ```text
 SIMPLEROUTE_ALLOWED_ORIGINS=https://example.com,https://*.customer.example
 ```
 
-### Geocoding provider
+### Geocoding
 
 ```text
 SIMPLEROUTE_NOMINATIM_URL=https://nominatim.openstreetmap.org
@@ -80,95 +160,71 @@ SIMPLEROUTE_CONTACT_EMAIL=you@example.com
 SIMPLEROUTE_USER_AGENT=MyRouteSite/1.0 (+https://example.com; contact: you@example.com)
 ```
 
-Set a real contact email when you deploy against the public Nominatim service. The application caches successful geocoding results and throttles uncached Nominatim requests.
-
-### Address autocomplete provider
-
-Type-ahead address suggestions use Photon rather than the public Nominatim endpoint. The provider is configurable:
+### Autocomplete
 
 ```text
 SIMPLEROUTE_AUTOCOMPLETE_URL=https://photon.komoot.io
 SIMPLEROUTE_AUTOCOMPLETE_PUBLIC_URL=https://photon.komoot.io
 ```
 
-`SIMPLEROUTE_AUTOCOMPLETE_URL` is used by the PHP API. The browser can use `SIMPLEROUTE_AUTOCOMPLETE_PUBLIC_URL` as a fallback if the local PHP installation cannot reach the provider directly.
+Turkish interface searches keep the Turkish UTF-8 query but use Photon's default result language because the public Photon API does not accept `tr` as a `lang` value. English mode requests `lang=en`.
 
-The public Photon instance is intended for reasonable/light usage. For a busy public deployment, point this setting at your own Photon instance or another compatible service.
-
-For Turkish UI searches, SimpleRoute sends `lang=default` to the public Photon instance instead of the unsupported `lang=tr`. The UTF-8 query itself is unchanged, so Turkish place names such as `Güvenevler` remain searchable and Photon can return the local OpenStreetMap name. English mode uses `lang=en`.
-
-### Map tile provider
-
-The street view uses the standard OpenStreetMap raster tile endpoint by default. The URL is configurable instead of being fixed in the frontend:
-
-```text
-SIMPLEROUTE_TILE_URL=https://tile.openstreetmap.org/{z}/{x}/{y}.png
-SIMPLEROUTE_SATELLITE_TILE_URL=https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}
-```
-
-The map keeps the street layer loaded underneath satellite imagery. Failed satellite tiles are replaced by a transparent tile so the already-loaded street layer remains visible. A small local Leaflet structural stylesheet is also included so tile positioning remains intact if the external Leaflet stylesheet cannot be applied. For higher traffic deployments, switch to a suitable tile provider or self-hosted tiles and keep the required attribution visible.
-
-### Routing provider
+### Routing
 
 ```text
 SIMPLEROUTE_OSRM_URL=https://router.project-osrm.org
 SIMPLEROUTE_OSRM_PROFILE=driving
 ```
 
-A self-hosted OSRM server can be used by changing `SIMPLEROUTE_OSRM_URL`.
+### Map tiles
+
+```text
+SIMPLEROUTE_TILE_URL=https://tile.openstreetmap.org/{z}/{x}/{y}.png
+SIMPLEROUTE_SATELLITE_TILE_URL=https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}
+```
+
+For a public production deployment, use providers or self-hosted services appropriate for your traffic and keep the required attribution visible.
 
 ## REST API
 
-### Search address suggestions
+### Search
 
 ```http
-GET /api/search.php?q=Istiklal%20Caddesi&lang=tr&limit=6
+GET /api/search.php?q=Mersin&lang=tr&limit=6
 ```
 
-The response contains a list of labels and coordinates suitable for autocomplete controls.
-
-### Geocode a location
+### Geocode
 
 ```http
-GET /api/geocode.php?q=Taksim%20Square%2C%20Istanbul
+GET /api/geocode.php?q=Istanbul
 ```
 
-Example response:
-
-```json
-{
-  "ok": true,
-  "location": {
-    "lat": 41.0369,
-    "lon": 28.9850,
-    "display_name": "...",
-    "source": "nominatim"
-  }
-}
-```
-
-### Calculate a route
+### Route with toll preferences
 
 ```http
 POST /api/route.php
 Content-Type: application/json
 
 {
-  "from": "Taksim Square, Istanbul",
-  "to": "Kadikoy, Istanbul"
+  "from": "Istanbul",
+  "to": "Ankara",
+  "vehicle": "2AxlesAuto",
+  "payment": "tag"
 }
 ```
 
-Coordinates can be passed instead of names:
+The response includes:
 
-```json
-{
-  "from": "41.0369, 28.9850",
-  "to": "40.9909, 29.0283"
-}
+```text
+from / to       resolved locations
+route           distance, duration, geometry, route legs
+details.roads   main roads and distance estimates
+details.structures named bridges/tunnels detected in route steps
+details.water_crossings ferry/water crossings
+tolls           toll status, total, payment options and facilities
 ```
 
-The response contains resolved endpoints, distance, duration, GeoJSON geometry, and route legs.
+If toll pricing is not configured, `tolls.status` is `not_configured`. A missing provider key does not make the route endpoint fail.
 
 ## PHP SDK
 
@@ -180,12 +236,17 @@ require __DIR__ . '/sdk/SimpleRouteClient.php';
 use SimpleRoute\Sdk\SimpleRouteClient;
 
 $client = new SimpleRouteClient('http://localhost/simpleroute');
-$route = $client->route('Taksim Square, Istanbul', 'Kadikoy, Istanbul');
+$result = $client->route('Istanbul', 'Ankara', [
+    'vehicle' => '2AxlesAuto',
+    'payment' => 'tag',
+]);
 
-echo $route['route']['distance_km'] . ' km';
+echo $result['route']['distance_km'] . " km\n";
+
+if ($result['tolls']['status'] === 'ok') {
+    echo $result['tolls']['total'] . ' ' . $result['tolls']['currency'];
+}
 ```
-
-A complete example is available in `examples/php-sdk.php`.
 
 ## JavaScript SDK
 
@@ -194,36 +255,32 @@ A complete example is available in `examples/php-sdk.php`.
   import { SimpleRouteClient } from './sdk/simpleroute.js';
 
   const client = new SimpleRouteClient('https://routes.example.com');
-  const result = await client.route('Istanbul', 'Ankara');
+  const result = await client.route('Istanbul', 'Ankara', {
+    vehicle: '2AxlesAuto',
+    payment: 'tag'
+  });
+
   console.log(result.route.distance_km);
+  console.log(result.tolls);
 </script>
 ```
 
-When the SDK is used from another domain, make sure that domain is included in `allowed_origins`.
+## About route details
+
+OSRM provides turn-by-turn route steps, road names, distance, duration and travel mode. SimpleRoute summarizes those steps into a readable road list. Ferry crossings are detected from the routing mode where possible. Bridge/tunnel labels are detected from names returned in the route steps, so this section is useful route context but is not intended to be a complete infrastructure registry.
+
+Toll facilities and prices are separate from this heuristic route summary and come from the configured toll provider.
 
 ## About “shortest route”
 
-The default OSRM route service is optimized around its routing profile and normally returns a best route plus optional alternatives. SimpleRoute asks for multiple alternatives and chooses the one with the lowest distance from that returned set. This is useful for a key-free demo, but it should not be described as a mathematical guarantee of the globally shortest possible road path.
-
-If strict shortest-path behavior is a project requirement, point SimpleRoute at a routing backend/profile configured specifically for that objective.
-
-## Public deployment notes
-
-For a portfolio deployment with low traffic, the default endpoints are convenient. For a real public service:
-
-- use a geocoding/routing provider with an SLA or self-host the services;
-- keep attribution visible;
-- set an identifying Nominatim contact address if you use the public server;
-- keep caching enabled;
-- set explicit allowed origins instead of `*` when the API is private;
-- tune the API rate limit for your expected traffic.
+SimpleRoute asks OSRM for alternatives and chooses the lowest-distance route among the alternatives returned by that routing service. This is not a mathematical guarantee of the globally shortest possible path across the entire road graph.
 
 ## Project layout
 
 ```text
 api/                 JSON endpoints
-assets/              Frontend JavaScript and CSS
-config/              Application configuration
+assets/              Browser JavaScript and CSS
+config/              Default and local configuration
 examples/            SDK examples
 sdk/                 PHP and JavaScript clients
 src/                 Backend classes
@@ -239,222 +296,166 @@ MIT
 
 # Türkçe
 
-SimpleRoute, iki konum arasında rota bulmak için hazırlanmış hafif bir PHP uygulamasıdır. Responsive web arayüzünün yanında JSON API, PHP SDK ve JavaScript SDK içerir. Bu sayede aynı rota altyapısı başka sitelerden veya uygulamalardan da kullanılabilir.
+SimpleRoute; XAMPP üzerinde çalıştırılabilen, kendi sunucunuzda barındırılabilen ve JSON API / SDK üzerinden başka sitelere entegre edilebilen PHP tabanlı bir rota planlama projesidir.
 
-Varsayılan kurulumda son adres çözümleme için Nominatim, yazarken adres önerileri için Photon, rota hesabı için OSRM, harita arayüzü için Leaflet ve arayüz ikonları için Font Awesome Free kullanılır. XAMPP üzerinde yerel demo çalıştırmak için veritabanı veya API anahtarı gerekmez.
+İki adres, yer adı, koordinat veya harita noktası girildiğinde rotayı çizer; mesafe ve süreyi gösterir; kullanılan ana yolları listeler; rota adımlarından köprü, tünel ve feribot geçişlerini çıkarmaya çalışır. Bir geçiş ücreti sağlayıcısı yapılandırıldığında seçilen aracın ücretli yol ve geçiş maliyetlerini de aynı rota üzerinde gösterebilir.
 
-> Nominatim, Photon ve OSRM'nin herkese açık sunucuları geliştirme ve düşük trafikli demo kullanımı için uygundur. Gerçek bir üretim ortamında kendi servislerinizi barındırmanız veya trafik kapasitesi ve kullanım şartları projenize uygun bir sağlayıcı kullanmanız önerilir.
+Varsayılan yapıda harita için Leaflet, OpenStreetMap tile'ları, adres önerileri için Photon, son adres çözümleme için Nominatim ve rota için OSRM kullanılır. Canlı geçiş ücretleri isteğe bağlı olarak sunucu tarafındaki TollGuru entegrasyonundan alınır; API anahtarı JavaScript tarafına gönderilmez.
 
 ## Özellikler
 
-- İki adres, yer adı veya enlem/boylam çifti arasında rota hesaplama
-- Leaflet tabanlı canlı harita, başlangıç/varış işaretleri ve rota çizgisi
-- Yazarken açılan ve seçilebilir adres önerileri
-- Normal harita ve uydu görünümü; yüklenemeyen uydu karelerinde harita tile fallback desteği
-- Adres yazmadan haritaya iki kez tıklayarak rota seçebilme
-- Mesafe, tahmini sürüş süresi ve karşılaştırılan alternatif rota sayısı
-- OSRM'nin döndürdüğü alternatifler arasından mesafesi en düşük olan rotayı seçme
-- Varsayılan dili İngilizce olan, Türkçeye geçirilebilen ve seçimi tarayıcıda saklayan arayüz
-- Adres önerileri, geocoding ve rota hesabı için REST API
-- PHP SDK ve tarayıcı tarafında kullanılabilen JavaScript SDK
-- Wildcard alt alan adları dahil çoklu domain/CORS desteği
-- Tekrarlanan sorgular için dosya tabanlı önbellek
-- Nominatim istek aralığı kontrolü ve IP başına basit API rate limit
-- Nominatim, Photon, OSRM ve harita tile adreslerini değiştirebilme / self-hosted servis desteği
+- İki adres, yer adı, koordinat veya harita tıklaması arasında rota oluşturma
+- Responsive Leaflet haritası
+- Klavye ve mouse ile kullanılabilen adres autocomplete
+- Varsayılan İngilizce arayüz, Türkçe seçeneği ve `localStorage` ile dil tercihini saklama
+- Normal harita ve uydu görünümü
+- Mesafe ve tahmini sürüş süresi
+- Kullanılan ana yolların ve yaklaşık yol mesafelerinin listelenmesi
+- Rota adımlarındaki isimlerden köprü/tünel bilgisi çıkarma
+- OSRM ferry modu üzerinden feribot / su geçişi bilgisi
+- Seçilen rota geometrisi için opsiyonel canlı geçiş ücreti hesabı
+- Otomobil/SUV, motosiklet, hafif ticari, 2 akslı kamyon ve 2 akslı otobüs seçenekleri
+- Sağlayıcı desteklediğinde elektronik geçiş, nakit, ön ödemeli kart, kredi kartı ve plakaya faturalama fiyatları
+- Toplam geçiş ücreti
+- Tek tek ücretli yol / ücret noktası detayları
+- Koordinatı bulunan ücret noktalarını haritada işaretleme
+- REST API
+- PHP SDK ve JavaScript SDK
+- Wildcard subdomain dahil multi-domain CORS desteği
+- Dosya tabanlı cache ve IP bazlı rate limit
+- Değiştirilebilir / self-host edilebilir sağlayıcı adresleri
 - Veritabanı gerektirmez
-- PHP 8.1+ ve XAMPP uyumlu yapı
-- MIT lisansı
+- PHP 8.1+ ve XAMPP uyumludur
+- MIT lisanslıdır
 
-## Gereksinimler
+## Geçiş ücretleri hakkında önemli bilgi
 
-- PHP 8.1 veya üstü
-- PHP cURL eklentisi **veya** açık `allow_url_fopen` ayarı
-- Apache (XAMPP kullanılabilir)
-- Varsayılan harita, geocoding ve rota servisleri için internet bağlantısı
+Normal rota hesabı API anahtarı gerektirmez. Ancak gerçek geçiş ücretleri aracın sınıfına, ödeme yöntemine, saate ve ilgili ücret sistemine göre değişir. OSRM ve OpenStreetMap eksiksiz, canlı bir geçiş ücreti veri tabanı sağlamaz.
+
+Bu nedenle SimpleRoute rota sistemini ücretsiz çalışan çekirdekten ayırır ve geçiş ücretlerini opsiyonel bir backend sağlayıcısından alır. Dahili TollGuru adaptörü yalnızca başlangıç ve varışı göndermek yerine OSRM'nin çizdiği **tam rota polyline'ını** gönderir. Böylece geçiş ücreti hesabının ekranda çizilen rotayla eşleşmesi amaçlanır.
+
+API anahtarı yoksa rota yine çalışır. Sistem ücret için sahte bir `0` göstermek yerine ücret verisinin yapılandırılmadığını açıkça belirtir.
 
 ## XAMPP kurulumu
 
-1. Proje klasörünü XAMPP içindeki `htdocs` klasörüne kopyalayın.
-2. Aşağıdaki örneklerin değişmeden çalışması için klasör adını `simpleroute` yapabilirsiniz.
-3. Apache'yi çalıştırın.
-4. Tarayıcıdan `http://localhost/simpleroute/` adresini açın.
+1. Proje klasörünü `C:\xampp\htdocs\` içine kopyalayın.
+2. Apache'yi çalıştırın.
+3. `http://localhost/simpleroute/` adresini açın.
 
 Veritabanı kurulumu gerekmez.
 
-Uygulama varsa PHP cURL kullanır; cURL kapalıysa `allow_url_fopen` açık olduğu sürece PHP stream üzerinden devam eder.
+## Canlı geçiş ücreti kurulumu
 
-## Ayarlar
+GitHub'a göndereceğiniz `config/app.php` içine gerçek API anahtarı yazmayın.
 
-Ana ayarlar `config/app.php` dosyasındadır. Sağlayıcı ayarlarının tamamına yakını environment variable ile de verilebilir.
-
-### Çoklu domain / CORS
-
-API varsayılan olarak herkese açıktır:
+`config/local.example.php` dosyasını `config/local.php` adıyla kopyalayın:
 
 ```php
-'allowed_origins' => ['*'],
+<?php
+
+return [
+    'tolls' => [
+        'api_key' => 'YOUR_TOLLGURU_API_KEY',
+    ],
+];
 ```
 
-Sadece belirli sitelere izin vermek için:
+`config/local.php` `.gitignore` içindedir ve repository'ye eklenmez.
 
-```php
-'allowed_origins' => [
-    'https://example.com',
-    'https://app.example.com',
-    'https://*.customer.example',
-],
-```
-
-Environment variable karşılığı:
+İsterseniz environment variable da kullanabilirsiniz:
 
 ```text
-SIMPLEROUTE_ALLOWED_ORIGINS=https://example.com,https://*.customer.example
+SIMPLEROUTE_TOLLGURU_API_KEY=your-key
 ```
 
-### Adres çözümleme
+Sağlayıcı adresi:
 
 ```text
-SIMPLEROUTE_NOMINATIM_URL=https://nominatim.openstreetmap.org
-SIMPLEROUTE_CONTACT_EMAIL=you@example.com
-SIMPLEROUTE_USER_AGENT=MyRouteSite/1.0 (+https://example.com; contact: you@example.com)
+SIMPLEROUTE_TOLLGURU_URL=https://apis.tollguru.com
 ```
 
-Herkese açık Nominatim servisini sunucuda kullanacaksanız gerçek bir iletişim e-postası girmeniz önerilir. Uygulama başarılı sonuçları önbelleğe alır ve önbellekte olmayan istekler arasında bekleme uygular.
-
-### Adres öneri servisi
-
-Yazarken açılan adres önerileri public Nominatim yerine Photon üzerinden alınır. Sağlayıcı değiştirilebilir:
+## Araç tipleri
 
 ```text
-SIMPLEROUTE_AUTOCOMPLETE_URL=https://photon.komoot.io
-SIMPLEROUTE_AUTOCOMPLETE_PUBLIC_URL=https://photon.komoot.io
+2AxlesAuto         Otomobil / SUV
+2AxlesMotorcycle   Motosiklet
+2AxlesLCV          Hafif ticari
+2AxlesTruck        2 akslı kamyon
+2AxlesBus          2 akslı otobüs
 ```
 
-`SIMPLEROUTE_AUTOCOMPLETE_URL` PHP API tarafından kullanılır. Yerel PHP kurulumu sağlayıcıya erişemezse tarayıcı `SIMPLEROUTE_AUTOCOMPLETE_PUBLIC_URL` adresini yedek olarak kullanabilir.
-
-Public Photon sunucusu düşük ve makul kullanım içindir. Yoğun trafikte kendi Photon kurulumunuzu veya uyumlu başka bir servisi kullanın.
-
-Türkçe arayüzde SimpleRoute, public Photon sunucusunun desteklemediği `lang=tr` yerine `lang=default` gönderir. Arama metni UTF-8 olarak aynen korunur; böylece `Güvenevler` gibi Türkçe yer adları aranabilir ve sonuçlarda OpenStreetMap içindeki yerel ad kullanılabilir. İngilizce arayüzde `lang=en` kullanılır.
-
-### Harita tile servisi
-
-Normal harita görünümü varsayılan olarak OpenStreetMap'in standart raster tile adresini kullanır. Adres frontend içine sabitlenmemiştir ve değiştirilebilir:
+## Ödeme tipleri
 
 ```text
-SIMPLEROUTE_TILE_URL=https://tile.openstreetmap.org/{z}/{x}/{y}.png
-SIMPLEROUTE_SATELLITE_TILE_URL=https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}
+tag             Elektronik geçiş / transponder
+cash            Nakit
+prepaidCard     Ön ödemeli kart
+creditCard      Kredi kartı
+licensePlate    Plakaya faturalama
 ```
 
-Harita, uydu görünümünün altında normal harita katmanını hazır tutar. Yüklenemeyen uydu tile'ları şeffaf bir tile ile değiştirilir ve alttaki normal harita görünür kalır. Ayrıca harici Leaflet stylesheet uygulanamazsa tile konumlandırmasının bozulmaması için küçük bir yerel Leaflet yapısal CSS dosyası bulunur. Daha yüksek trafikli yayınlarda uygun bir tile sağlayıcısına veya kendi sunucunuza geçin ve gerekli attribution bilgisini görünür bırakın.
+Her ücretli yol bütün ödeme yöntemlerini desteklemek zorunda değildir. SimpleRoute sağlayıcının döndürdüğü mevcut fiyatları gösterir.
 
-### Rota servisi
-
-```text
-SIMPLEROUTE_OSRM_URL=https://router.project-osrm.org
-SIMPLEROUTE_OSRM_PROFILE=driving
-```
-
-Kendi OSRM sunucunuzu kullanmak için sadece `SIMPLEROUTE_OSRM_URL` değerini değiştirmeniz yeterlidir.
-
-## REST API
-
-### Adres önerisi arama
-
-```http
-GET /api/search.php?q=Istiklal%20Caddesi&lang=tr&limit=6
-```
-
-Yanıt, autocomplete alanlarında kullanılabilecek adres etiketleri ve koordinatlarını içerir.
-
-### Konum bulma
-
-```http
-GET /api/geocode.php?q=Taksim%20Meydani%2C%20Istanbul
-```
-
-### Rota hesaplama
+## API örneği
 
 ```http
 POST /api/route.php
 Content-Type: application/json
 
 {
-  "from": "Taksim Meydanı, İstanbul",
-  "to": "Kadıköy, İstanbul"
+  "from": "İstanbul",
+  "to": "Ankara",
+  "vehicle": "2AxlesAuto",
+  "payment": "tag"
 }
 ```
 
-Adres yerine koordinat da kullanılabilir:
-
-```json
-{
-  "from": "41.0369, 28.9850",
-  "to": "40.9909, 29.0283"
-}
-```
-
-Yanıtta çözümlenen konumlar, mesafe, tahmini süre, GeoJSON rota geometrisi ve rota adımları bulunur.
-
-## PHP SDK kullanımı
-
-```php
-<?php
-
-require __DIR__ . '/sdk/SimpleRouteClient.php';
-
-use SimpleRoute\Sdk\SimpleRouteClient;
-
-$client = new SimpleRouteClient('http://localhost/simpleroute');
-$route = $client->route('Taksim Meydanı, İstanbul', 'Kadıköy, İstanbul');
-
-echo $route['route']['distance_km'] . ' km';
-```
-
-Tam örnek `examples/php-sdk.php` dosyasındadır.
-
-## JavaScript SDK kullanımı
-
-```html
-<script type="module">
-  import { SimpleRouteClient } from './sdk/simpleroute.js';
-
-  const client = new SimpleRouteClient('https://routes.example.com');
-  const result = await client.route('İstanbul', 'Ankara');
-  console.log(result.route.distance_km);
-</script>
-```
-
-SDK farklı bir domainden kullanılacaksa ilgili domainin `allowed_origins` listesine izinli olması gerekir.
-
-## “En kısa rota” hakkında
-
-Varsayılan OSRM rota servisi kendi sürüş profiline göre uygun rotayı ve istenirse alternatifleri üretir. SimpleRoute birden fazla alternatif ister ve bu sonuçların içinden mesafesi en düşük olanı seçer. API anahtarı gerektirmeyen bir demo için pratik bir çözümdür; ancak matematiksel olarak tüm yol ağı üzerindeki mutlak en kısa yol garantisi değildir.
-
-Projenizde kesin shortest-path davranışı gerekiyorsa SimpleRoute'i bu amaç için yapılandırılmış bir routing backend/profiline bağlayabilirsiniz.
-
-## Canlı sunucuya alırken
-
-Düşük trafikli portföy demosunda varsayılan servisler yeterlidir. Gerçek kullanımda:
-
-- SLA sunan bir geocoding/routing sağlayıcısı veya self-hosted servis kullanın;
-- harita/veri attribution bilgisini görünür bırakın;
-- herkese açık Nominatim kullanıyorsanız tanımlayıcı iletişim adresi ayarlayın;
-- önbelleği açık bırakın;
-- özel API kullanımında `*` yerine izinli domainleri tek tek tanımlayın;
-- rate limit değerini beklenen trafiğe göre düzenleyin.
-
-## Klasör yapısı
+Yanıtta rota verilerine ek olarak:
 
 ```text
-api/                 JSON endpointleri
-assets/              Frontend JavaScript ve CSS
-config/              Uygulama ayarları
-examples/            SDK örnekleri
-sdk/                 PHP ve JavaScript istemcileri
-src/                 Backend sınıfları
-storage/cache/       Cache ve rate-limit dosyaları
-index.php             Web arayüzü
+details.roads             kullanılan ana yollar
+details.structures        tespit edilen köprü/tüneller
+details.water_crossings   feribot / su geçişleri
+tolls.total               seçilen ödeme türü için toplam ücret
+tolls.available_totals    mevcut diğer ödeme toplamları
+tolls.facilities          tek tek ücretli geçiş noktaları
+tolls.currency            para birimi
 ```
+
+bulunur.
+
+## Multi-domain kullanım
+
+API varsayılan olarak herkese açıktır. Sadece belirli domainlere izin vermek için:
+
+```php
+'allowed_origins' => [
+    'https://example.com',
+    'https://*.customer.example',
+],
+```
+
+veya:
+
+```text
+SIMPLEROUTE_ALLOWED_ORIGINS=https://example.com,https://*.customer.example
+```
+
+kullanılabilir.
+
+## Türkçe adres arama
+
+Photon'un herkese açık API'si `lang=tr` değerini kabul etmediği için Türkçe modunda sorgu metni değiştirilmeden `lang=default` gönderilir. Böylece `Güvenevler`, `Yenişehir`, `Mersin` gibi Türkçe yer adları UTF-8 biçiminde korunur. İngilizce modunda `lang=en` kullanılır.
+
+## SDK
+
+PHP ve JavaScript SDK'larında `route()` çağrısı araç ve ödeme seçeneklerini kabul eder. Örnekler `examples/` klasöründedir.
+
+## Yol, köprü, tünel ve feribot detayları
+
+Ana yol listesi OSRM rota adımlarından oluşturulur. Feribotlar mümkün olduğunda routing mode üzerinden tespit edilir. Köprü ve tünel bilgisi rota adımlarındaki yol/tesis isimlerinden çıkarıldığı için faydalı bir rota özeti sunar ancak eksiksiz bir altyapı envanteri değildir.
+
+Ücretli yol fiyatları bu isim analizinden üretilmez; yapılandırılmış ücret sağlayıcısının verisinden gelir.
 
 ## Lisans
 

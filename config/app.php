@@ -6,8 +6,6 @@ return [
     'app_name' => getenv('SIMPLEROUTE_APP_NAME') ?: 'SimpleRoute',
     'default_locale' => getenv('SIMPLEROUTE_LOCALE') ?: 'en',
 
-    // CORS / multi-domain support. Use ['*'] for a public API, or list exact origins.
-    // Wildcards are supported for subdomains, e.g. https://*.example.com
     'allowed_origins' => array_values(array_filter(array_map(
         'trim',
         explode(',', getenv('SIMPLEROUTE_ALLOWED_ORIGINS') ?: '*')
@@ -34,6 +32,14 @@ return [
         'cache_ttl' => 3600,
     ],
 
+    // Toll pricing is optional because accurate charges require a toll-data
+    // provider. The key is server-side only and must never be exposed to JS.
+    'tolls' => [
+        'base_url' => rtrim(getenv('SIMPLEROUTE_TOLLGURU_URL') ?: 'https://apis.tollguru.com', '/'),
+        'api_key' => getenv('SIMPLEROUTE_TOLLGURU_API_KEY') ?: '',
+        'cache_ttl' => 1800,
+    ],
+
     'map' => [
         'tile_url' => getenv('SIMPLEROUTE_TILE_URL') ?: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
         'attribution' => '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -43,8 +49,8 @@ return [
 
     'http' => [
         'connect_timeout' => 5,
-        'timeout' => 15,
-        'user_agent' => getenv('SIMPLEROUTE_USER_AGENT') ?: 'SimpleRoute/1.0 (local installation)',
+        'timeout' => 20,
+        'user_agent' => getenv('SIMPLEROUTE_USER_AGENT') ?: 'SimpleRoute/1.5 (local installation)',
     ],
 
     'api' => [

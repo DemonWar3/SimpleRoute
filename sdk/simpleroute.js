@@ -3,11 +3,11 @@ export class SimpleRouteClient {
     this.baseUrl = baseUrl.replace(/\/$/, '');
   }
 
-  async route(from, to) {
+  async route(from, to, { vehicle = '2AxlesAuto', payment = 'tag' } = {}) {
     return this.#request('/api/route.php', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ from, to }),
+      body: JSON.stringify({ from, to, vehicle, payment }),
     });
   }
 

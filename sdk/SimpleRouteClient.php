@@ -8,14 +8,19 @@ final class SimpleRouteClient
 {
     public function __construct(
         private readonly string $baseUrl,
-        private readonly int $timeout = 15
+        private readonly int $timeout = 20
     ) {
     }
 
-    /** @return array<string, mixed> */
-    public function route(string $from, string $to): array
+    /** @param array{vehicle?:string,payment?:string} $options @return array<string, mixed> */
+    public function route(string $from, string $to, array $options = []): array
     {
-        return $this->request('/api/route.php', ['from' => $from, 'to' => $to]);
+        return $this->request('/api/route.php', [
+            'from' => $from,
+            'to' => $to,
+            'vehicle' => (string) ($options['vehicle'] ?? '2AxlesAuto'),
+            'payment' => (string) ($options['payment'] ?? 'tag'),
+        ]);
     }
 
     /** @return array<string, mixed> */
@@ -32,7 +37,6 @@ final class SimpleRouteClient
             'lang' => $language,
             'limit' => max(1, min($limit, 8)),
         ]);
-
         return $this->request('/api/search.php?' . $params);
     }
 
@@ -49,13 +53,10 @@ final class SimpleRouteClient
         }
 
         $decoded = json_decode($response, true);
-        if (!is_array($decoded)) {
-            throw new \RuntimeException('SimpleRoute returned invalid JSON.');
-        }
+        if (!is_array($decoded)) throw new \RuntimeException('SimpleRoute returned invalid JSON.');
         if ($status >= 400 || ($decoded['ok'] ?? true) === false) {
             throw new \RuntimeException((string) ($decoded['error'] ?? 'SimpleRoute request failed.'));
         }
-
         return $decoded;
     }
 
@@ -63,32 +64,22 @@ final class SimpleRouteClient
     private function curlRequest(string $url, ?string $payload): array
     {
         $ch = curl_init($url);
-        if ($ch === false) {
-            throw new \RuntimeException('Unable to initialize request.');
-        }
-
+        if ($ch === false) throw new \RuntimeException('Unable to initialize request.');
         $headers = ['Accept: application/json'];
-        $options = [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => $this->timeout,
-        ];
-
+        $options = [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $this->timeout];
         if ($payload !== null) {
             $headers[] = 'Content-Type: application/json';
             $options[CURLOPT_POST] = true;
             $options[CURLOPT_POSTFIELDS] = $payload;
         }
-
         $options[CURLOPT_HTTPHEADER] = $headers;
         curl_setopt_array($ch, $options);
-
         $response = curl_exec($ch);
         if ($response === false) {
             $error = curl_error($ch);
             curl_close($ch);
             throw new \RuntimeException($error);
         }
-
         $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         curl_close($ch);
         return [$status, $response];
@@ -100,30 +91,24 @@ final class SimpleRouteClient
         if (!filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOL)) {
             throw new \RuntimeException('Enable PHP cURL or allow_url_fopen.');
         }
-
         $headers = ['Accept: application/json'];
         $method = 'GET';
         if ($payload !== null) {
             $method = 'POST';
             $headers[] = 'Content-Type: application/json';
         }
-
-        $context = stream_context_create([
-            'http' => [
-                'method' => $method,
-                'header' => implode("\r\n", $headers),
-                'content' => $payload ?? '',
-                'timeout' => $this->timeout,
-                'ignore_errors' => true,
-            ],
-        ]);
-
+        $context = stream_context_create(['http' => [
+            'method' => $method,
+            'header' => implode("\r\n", $headers),
+            'content' => $payload ?? '',
+            'timeout' => $this->timeout,
+            'ignore_errors' => true,
+        ]]);
         $response = @file_get_contents($url, false, $context);
         if ($response === false) {
             $lastError = error_get_last();
             throw new \RuntimeException($lastError['message'] ?? 'Request failed.');
         }
-
         $status = 0;
         foreach ($http_response_header ?? [] as $header) {
             if (preg_match('/^HTTP\/\S+\s+(\d{3})\b/i', $header, $matches) === 1) {
@@ -131,7 +116,6 @@ final class SimpleRouteClient
                 break;
             }
         }
-
         return [$status, $response];
     }
 }

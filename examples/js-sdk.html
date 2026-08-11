@@ -9,7 +9,10 @@
   const output = document.querySelector('#output');
 
   try {
-    const data = await client.route('Taksim Square, Istanbul', 'Kadikoy, Istanbul');
+    const data = await client.route('Istanbul', 'Ankara', {
+      vehicle: '2AxlesAuto',
+      payment: 'tag',
+    });
     output.textContent = JSON.stringify(data, null, 2);
   } catch (error) {
     output.textContent = error.message;

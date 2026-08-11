@@ -10,6 +10,8 @@ final class Api
         private readonly Config $config,
         private readonly Geocoder $geocoder,
         private readonly Router $router,
+        private readonly TollCalculator $tolls,
+        private readonly RouteInspector $inspector,
         private readonly RateLimiter $limiter
     ) {
     }
@@ -24,17 +26,25 @@ final class Api
     }
 
     /** @return array<string, mixed> */
-    public function routeFromInputs(string $fromInput, string $toInput): array
-    {
+    public function routeFromInputs(
+        string $fromInput,
+        string $toInput,
+        string $vehicle = '2AxlesAuto',
+        string $payment = 'tag'
+    ): array {
         $from = $this->geocoder->resolve($fromInput);
         $to = $this->geocoder->resolve($toInput);
         $route = $this->router->route($from, $to);
+        $details = $this->inspector->inspect($route);
+        $tolls = $this->tolls->calculate($route, $vehicle, $payment);
 
         return [
             'ok' => true,
             'from' => $from,
             'to' => $to,
             'route' => $route,
+            'details' => $details,
+            'tolls' => $tolls,
         ];
     }
 

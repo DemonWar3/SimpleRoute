@@ -18,6 +18,15 @@ final class Config
             throw new \RuntimeException('Configuration file must return an array.');
         }
 
+        $localPath = dirname(__DIR__) . '/config/local.php';
+        if (is_file($localPath)) {
+            $local = require $localPath;
+            if (!is_array($local)) {
+                throw new \RuntimeException('Local configuration file must return an array.');
+            }
+            $config = array_replace_recursive($config, $local);
+        }
+
         $this->data = $config;
     }
 
