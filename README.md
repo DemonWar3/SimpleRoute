@@ -6,6 +6,10 @@ Enter two addresses, place names, coordinates, or map points and SimpleRoute dra
 
 The default stack uses Leaflet for the map, OpenStreetMap tiles, Photon for type-ahead place search, Nominatim for final geocoding, and OSRM for routing. Toll pricing is an optional server-side TollGuru integration so API keys never need to be exposed in browser JavaScript.
 
+## Preview
+
+<img src="./assets/simpleroute-preview.png" alt="SimpleRoute route planner preview" width="100%">
+
 ## Features
 
 - Two-location route planning using addresses, place names, coordinates, or map clicks
@@ -301,6 +305,10 @@ SimpleRoute; XAMPP üzerinde çalıştırılabilen, kendi sunucunuzda barındır
 İki adres, yer adı, koordinat veya harita noktası girildiğinde rotayı çizer; mesafe ve süreyi gösterir; kullanılan ana yolları listeler; rota adımlarından köprü, tünel ve feribot geçişlerini çıkarmaya çalışır. Bir geçiş ücreti sağlayıcısı yapılandırıldığında seçilen aracın ücretli yol ve geçiş maliyetlerini de aynı rota üzerinde gösterebilir.
 
 Varsayılan yapıda harita için Leaflet, OpenStreetMap tile'ları, adres önerileri için Photon, son adres çözümleme için Nominatim ve rota için OSRM kullanılır. Canlı geçiş ücretleri isteğe bağlı olarak sunucu tarafındaki TollGuru entegrasyonundan alınır; API anahtarı JavaScript tarafına gönderilmez.
+
+## Önizleme
+
+<img src="./assets/simpleroute-preview.png" alt="SimpleRoute route planner preview" width="100%">
 
 ## Özellikler
 
