@@ -22,7 +22,7 @@ return [
         'base_url' => rtrim(getenv('SIMPLEROUTE_AUTOCOMPLETE_URL') ?: 'https://photon.komoot.io', '/'),
         'public_url' => rtrim(getenv('SIMPLEROUTE_AUTOCOMPLETE_PUBLIC_URL') ?: 'https://photon.komoot.io', '/'),
         'cache_ttl' => 86400 * 7,
-        'min_interval_ms' => 250,
+        'min_interval_ms' => 150,
     ],
 
     'routing' => [
@@ -32,12 +32,24 @@ return [
         'cache_ttl' => 3600,
     ],
 
-    // Toll pricing is optional because accurate charges require a toll-data
-    // provider. The key is server-side only and must never be exposed to JS.
+    // Toll source selection:
+    // 1) If api_key is configured, TollGuru is preferred.
+    // 2) If no key is configured (or TollGuru fails), OpenStreetMap + Overpass is used.
+    // In auto mode SimpleRoute first tries TollGuru's exact-route polyline endpoint,
+    // then its standard origin/destination endpoint before falling back to OSM.
     'tolls' => [
-        'base_url' => rtrim(getenv('SIMPLEROUTE_TOLLGURU_URL') ?: 'https://apis.tollguru.com', '/'),
         'api_key' => getenv('SIMPLEROUTE_TOLLGURU_API_KEY') ?: '',
-        'cache_ttl' => 1800,
+        'tollguru_base_url' => rtrim(getenv('SIMPLEROUTE_TOLLGURU_URL') ?: 'https://apis.tollguru.com', '/'),
+        'tollguru_mode' => getenv('SIMPLEROUTE_TOLLGURU_MODE') ?: 'auto', // auto | polyline | origin_destination
+        'tollguru_service_provider' => getenv('SIMPLEROUTE_TOLLGURU_SERVICE_PROVIDER') ?: 'here',
+        'tollguru_polyline_provider' => getenv('SIMPLEROUTE_TOLLGURU_POLYLINE_PROVIDER') ?: 'custom',
+        'tollguru_cache_ttl' => 1800,
+
+        'overpass_url' => rtrim(getenv('SIMPLEROUTE_OVERPASS_URL') ?: 'https://overpass-api.de/api/interpreter', '/'),
+        'cache_ttl' => 21600,
+        'corridor_m' => 1800,
+        'match_distance_m' => 1250,
+        'max_query_boxes' => 22,
     ],
 
     'map' => [
@@ -50,7 +62,7 @@ return [
     'http' => [
         'connect_timeout' => 5,
         'timeout' => 20,
-        'user_agent' => getenv('SIMPLEROUTE_USER_AGENT') ?: 'SimpleRoute/1.5 (local installation)',
+        'user_agent' => getenv('SIMPLEROUTE_USER_AGENT') ?: 'SimpleRoute/1.8 (local installation)',
     ],
 
     'api' => [

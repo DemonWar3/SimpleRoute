@@ -15,6 +15,6 @@ echo json_encode([
     'route_response' => [
         'route' => 'distance, duration, geometry and OSRM legs',
         'details' => 'main roads, bridges/tunnels and ferry/water crossings detected from route steps',
-        'tolls' => 'vehicle-specific toll totals and facilities when a TollGuru key is configured',
+        'tolls' => 'keyless OpenStreetMap/Overpass toll roads, toll points and mapped charge values',
     ],
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);

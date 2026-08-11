@@ -3,7 +3,7 @@
     tr: {
       eyebrow: 'Rota planlayıcı',
       title: 'Rotayı, yolları ve geçiş ücretlerini planlayın.',
-      subtitle: 'İki konum girerek mesafeyi, yol detaylarını, geçişleri ve mevcut ücretli geçişleri görün.',
+      subtitle: 'İki konum girerek mesafeyi, yol detaylarını ve kullanılabilir ücretli geçiş verilerini görün.',
       fromLabel: 'Başlangıç',
       toLabel: 'Varış',
       vehicleLabel: 'Araç',
@@ -19,10 +19,10 @@
       paymentCard: 'Kredi kartı',
       paymentPlate: 'Plakaya faturalama',
       findRoute: 'Rotayı bul',
-      mapTip: 'Adres yazarken önerilerden seçim yapabilir veya haritaya iki kez tıklayabilirsiniz.',
+      mapTip: 'Haritada nokta seçmek için sağ tıklayın; telefonda basılı tutun. Açılan menüden başlangıç veya varış olarak atayın.',
       distance: 'Mesafe',
       duration: 'Tahmini süre',
-      tollTotal: 'Toplam geçiş',
+      tollTotal: 'Geçiş ücreti',
       tollPoints: 'Ücretli geçiş',
       alternatives: 'Karşılaştırılan rota',
       mapBadge: 'OpenStreetMap verisi',
@@ -34,8 +34,8 @@
       start: 'Başlangıç',
       destination: 'Varış',
       minute: 'dk',
-      clickStart: 'Başlangıç noktası seçildi. Şimdi varış noktasını seçin.',
-      clickEnd: 'Varış noktası seçildi. Rota hesaplanıyor…',
+      clickStart: 'Nokta başlangıç olarak ayarlandı.',
+      clickEnd: 'Nokta varış olarak ayarlandı.',
       noSuggestions: 'Eşleşen adres bulunamadı.',
       searchUnavailable: 'Adres önerileri şu anda alınamadı.',
       satelliteFallback: 'Bazı uydu kareleri yüklenemedi; altındaki harita görünümü gösteriliyor.',
@@ -51,22 +51,24 @@
       typePlace: 'Konum',
       tollDetailsTitle: 'Ücretli yollar ve geçişler',
       roadDetailsTitle: 'Yollar ve geçiş yapıları',
-      tollConfiguredNoTolls: 'Bu rota için ücretli geçiş bulunmadı.',
-      tollNotConfigured: 'Canlı geçiş ücretleri için sunucu tarafında bir TollGuru API anahtarı tanımlayın.',
-      tollUnavailable: 'Geçiş ücreti servisine şu anda ulaşılamıyor. Rota bilgileri kullanılmaya devam edebilir.',
-      selectedPayment: 'Seçili ödeme',
-      availableTotals: 'Mevcut toplamlar',
-      facilityCost: 'Bu geçiş',
+      tollConfiguredNoTolls: 'Bu rota için ücretli yol veya geçiş noktası algılanmadı.',
+      tollNotConfigured: 'Ücretli geçiş verisi yapılandırılmamış.',
+      tollUnavailable: 'Ücretli geçiş verisi şu anda alınamadı. Rota bilgileri kullanılmaya devam edebilir.',
+      selectedPayment: 'Veri kaynağı',
+      availableTotals: 'Geçiş ücretleri',
+      facilityCost: 'Geçiş ücreti',
       tollRoad: 'Ücretli yol / tesis',
-      noFacilityDetails: 'Toplam ücret mevcut ancak sağlayıcı bu rota için ayrı geçiş noktaları döndürmedi.',
+      noFacilityDetails: 'Ücretli yol algılandı ancak ayrı bir geçiş noktası bulunamadı.',
       routeRoads: 'Ana yollar',
       structures: 'Köprü ve tüneller',
       waterCrossings: 'Feribot / su geçişleri',
       noStructures: 'Rota adımlarında köprü veya tünel adı algılanmadı.',
       noWaterCrossings: 'Rota adımlarında feribot veya su geçişi bulunmadı.',
       routeAlternatives: 'alternatif',
-      tollEstimateNote: 'Ücretler araç, ödeme yöntemi, saat ve sağlayıcı verisine göre değişebilir.',
-      provider: 'Sağlayıcı',
+      tollEstimateNote: 'OpenStreetMap yedeğinde toplam yalnızca makine tarafından okunabilir charge=* fiyatı bulunan kayıtları içerir; eksik fiyatlar toplamı eksik bırakabilir.',
+      tollGuruNote: 'TollGuru yapılandırıldığında araç ve ödeme türüne göre sağlayıcının hesapladığı geçiş ücretleri kullanılır.',
+      tollFallbackNote: 'TollGuru kullanılamadığı için OpenStreetMap + Overpass yedeği kullanıldı.',
+      provider: 'Kaynak',
       payment_tag: 'Elektronik geçiş',
       payment_cash: 'Nakit',
       payment_prepaidCard: 'Ön ödemeli kart',
@@ -76,11 +78,17 @@
       tunnel: 'Tünel',
       ferry: 'Feribot',
       km: 'km',
+      priceNotMapped: 'Fiyat haritalanmamış',
+      priceCoveragePartial: 'Bazı geçişlerin fiyatı OpenStreetMap üzerinde kayıtlı değil.',
+      priceCoverageNone: 'Ücretli geçiş algılandı ancak kullanılabilir fiyat bilgisi haritalanmamış.',
+      mapPickTitle: 'Bu noktayı kullan',
+      setAsStart: 'Başlangıç yap',
+      setAsDestination: 'Varış yap',
     },
     en: {
       eyebrow: 'Route planner',
       title: 'Plan the route, roads and tolls.',
-      subtitle: 'Enter two places to see distance, road details, crossings and available toll charges.',
+      subtitle: 'Enter two places to see distance, road details and available toll information.',
       fromLabel: 'Start',
       toLabel: 'Destination',
       vehicleLabel: 'Vehicle',
@@ -96,10 +104,10 @@
       paymentCard: 'Credit card',
       paymentPlate: 'Plate billing',
       findRoute: 'Find route',
-      mapTip: 'Choose address suggestions as you type, or click the map twice to select both points.',
+      mapTip: 'Right-click the map to choose a point; on mobile, press and hold. Then assign it as start or destination.',
       distance: 'Distance',
       duration: 'Estimated time',
-      tollTotal: 'Toll total',
+      tollTotal: 'Toll cost',
       tollPoints: 'Toll points',
       alternatives: 'Routes compared',
       mapBadge: 'OpenStreetMap data',
@@ -111,8 +119,8 @@
       start: 'Start',
       destination: 'Destination',
       minute: 'min',
-      clickStart: 'Start point selected. Now choose the destination.',
-      clickEnd: 'Destination selected. Calculating route…',
+      clickStart: 'Point set as the start.',
+      clickEnd: 'Point set as the destination.',
       noSuggestions: 'No matching address found.',
       searchUnavailable: 'Address suggestions are temporarily unavailable.',
       satelliteFallback: 'Some satellite tiles could not load; the map layer underneath is being shown.',
@@ -128,22 +136,24 @@
       typePlace: 'Place',
       tollDetailsTitle: 'Tolls and paid roads',
       roadDetailsTitle: 'Roads and crossings',
-      tollConfiguredNoTolls: 'No toll charge was found for this route.',
-      tollNotConfigured: 'Configure a server-side TollGuru API key to enable live toll prices.',
-      tollUnavailable: 'The toll service is currently unavailable. Route information can still be used.',
-      selectedPayment: 'Selected payment',
-      availableTotals: 'Available totals',
-      facilityCost: 'This toll',
+      tollConfiguredNoTolls: 'No toll road or toll point was detected for this route.',
+      tollNotConfigured: 'Toll data is not configured.',
+      tollUnavailable: 'Toll information is temporarily unavailable. Route information can still be used.',
+      selectedPayment: 'Data source',
+      availableTotals: 'Toll prices',
+      facilityCost: 'Toll charge',
       tollRoad: 'Toll road / facility',
-      noFacilityDetails: 'A total is available, but the provider did not return separate toll facilities for this route.',
+      noFacilityDetails: 'A toll road was detected, but no separate toll facility was returned.',
       routeRoads: 'Main roads',
       structures: 'Bridges and tunnels',
       waterCrossings: 'Ferry / water crossings',
       noStructures: 'No named bridge or tunnel was detected in the route steps.',
       noWaterCrossings: 'No ferry or water crossing was found in the route steps.',
       routeAlternatives: 'alternatives',
-      tollEstimateNote: 'Charges may vary by vehicle, payment method, time and provider data.',
-      provider: 'Provider',
+      tollEstimateNote: 'The OpenStreetMap fallback total includes only records with a machine-readable charge=* value. Missing prices can make the displayed total incomplete.',
+      tollGuruNote: 'When TollGuru is configured, its vehicle- and payment-specific toll calculation is used.',
+      tollFallbackNote: 'TollGuru was unavailable, so the OpenStreetMap + Overpass fallback was used.',
+      provider: 'Source',
       payment_tag: 'Electronic pass',
       payment_cash: 'Cash',
       payment_prepaidCard: 'Prepaid card',
@@ -153,6 +163,12 @@
       tunnel: 'Tunnel',
       ferry: 'Ferry',
       km: 'km',
+      priceNotMapped: 'Price not mapped',
+      priceCoveragePartial: 'Some toll prices are not mapped in OpenStreetMap.',
+      priceCoverageNone: 'Tolls were detected, but no usable price value is mapped.',
+      mapPickTitle: 'Use this point',
+      setAsStart: 'Set as start',
+      setAsDestination: 'Set as destination',
     },
   };
 
@@ -189,9 +205,10 @@
   let startMarker = null;
   let endMarker = null;
   let tollMarkers = [];
-  let clickPoints = [];
   let satelliteErrorNoticeShown = false;
   let lastResult = null;
+  const suggestionCache = new Map();
+  const suggestionCacheLimit = 60;
 
   const map = L.map('map', { zoomControl: true, preferCanvas: true }).setView([39.0, 35.0], 6);
 
@@ -232,6 +249,9 @@
     createAutocompleteState(toInput, document.querySelector('#toSuggestions')),
   ];
 
+  const customSelectStates = [...document.querySelectorAll('[data-custom-select]')]
+    .map((root) => createCustomSelect(root));
+
   function t(key) {
     return translations[locale][key] ?? key;
   }
@@ -248,6 +268,7 @@
     swapButton.title = t('swapLocations');
     swapButton.setAttribute('aria-label', t('swapLocations'));
     updateMapStyleUI();
+    refreshCustomSelects();
     if (lastResult) renderRouteDetails(lastResult);
   }
 
@@ -270,12 +291,13 @@
     });
   }
 
-  function tollIcon() {
+  function tollIcon(type = 'toll_point') {
+    const icon = type === 'toll_road' ? 'fa-road' : (type === 'toll_gantry' ? 'fa-barcode' : 'fa-coins');
     return L.divIcon({
       className: 'toll-marker-shell',
-      html: '<span class="toll-marker"><i class="fa-solid fa-coins"></i></span>',
-      iconSize: [28, 28],
-      iconAnchor: [14, 14],
+      html: `<span class="toll-marker"><i class="fa-solid ${icon}"></i></span>`,
+      iconSize: [18, 18],
+      iconAnchor: [9, 9],
     });
   }
 
@@ -305,10 +327,15 @@
       .addTo(map);
 
     const facilities = Array.isArray(data?.tolls?.facilities) ? data.tolls.facilities : [];
-    facilities.forEach((facility) => {
+    const physicalTolls = facilities.filter((facility) => facility.type !== 'toll_road');
+    const roadTolls = facilities.filter((facility) => facility.type === 'toll_road');
+    const markerFacilities = physicalTolls.length
+      ? [...physicalTolls.slice(0, 40), ...roadTolls.slice(0, 4)]
+      : roadTolls.slice(0, 12);
+    markerFacilities.forEach((facility) => {
       if (!Number.isFinite(Number(facility.lat)) || !Number.isFinite(Number(facility.lon))) return;
-      const cost = facilityCostText(facility, data.tolls.payment, data.tolls.currency);
-      const marker = L.marker([Number(facility.lat), Number(facility.lon)], { icon: tollIcon(), keyboard: false })
+      const cost = facilityCostText(facility, data.tolls.currency);
+      const marker = L.marker([Number(facility.lat), Number(facility.lon)], { icon: tollIcon(facility.type), keyboard: false })
         .bindPopup(`<strong>${escapeHtml(facility.name || t('tollRoad'))}</strong>${facility.road ? `<br>${escapeHtml(facility.road)}` : ''}${cost ? `<br>${escapeHtml(cost)}` : ''}`)
         .addTo(map);
       tollMarkers.push(marker);
@@ -324,10 +351,10 @@
 
     const tolls = data.tolls || {};
     if (tolls.status === 'ok' && tolls.has_tolls === false) {
-      tollTotalValue.textContent = formatMoney(0, tolls.currency);
+      tollTotalValue.textContent = '0';
       tollPointsValue.textContent = '0';
     } else if (tolls.status === 'ok') {
-      tollTotalValue.textContent = tolls.total == null ? '—' : formatMoney(tolls.total, tolls.currency);
+      tollTotalValue.textContent = formatMappedTotals(tolls);
       tollPointsValue.textContent = String(Array.isArray(tolls.facilities) ? tolls.facilities.length : 0);
     } else {
       tollTotalValue.textContent = '—';
@@ -342,18 +369,10 @@
 
   function renderTolls(tolls) {
     const facilities = Array.isArray(tolls.facilities) ? tolls.facilities : [];
+    const isTollGuru = tolls.provider === 'tollguru';
     tollDetailsMeta.textContent = tolls.status === 'ok'
       ? (tolls.has_tolls ? `${facilities.length}` : '0')
       : '';
-
-    if (tolls.status === 'not_configured') {
-      tollDetailsBody.innerHTML = `
-        <div class="detail-notice">
-          <i class="fa-solid fa-key" aria-hidden="true"></i>
-          <div><strong>${escapeHtml(t('tollNotConfigured'))}</strong><span>config/local.php · SIMPLEROUTE_TOLLGURU_API_KEY</span></div>
-        </div>`;
-      return;
-    }
 
     if (tolls.status !== 'ok') {
       tollDetailsBody.innerHTML = `
@@ -370,39 +389,64 @@
       return;
     }
 
-    const totals = Object.entries(tolls.available_totals || {})
-      .map(([method, amount]) => `<span class="cost-chip${method === tolls.payment ? ' selected' : ''}"><small>${escapeHtml(paymentLabel(method))}</small><strong>${escapeHtml(formatMoney(amount, tolls.currency))}</strong></span>`)
-      .join('');
+    const totals = isTollGuru
+      ? Object.entries(tolls.available_totals || {})
+          .map(([method, amount]) => `<span class="cost-chip"><small>${escapeHtml(paymentLabel(method))}</small><strong>${escapeHtml(formatMoney(amount, tolls.currency))}</strong></span>`)
+          .join('')
+      : Object.entries(tolls.totals_by_currency || {})
+          .map(([currency, amount]) => `<span class="cost-chip"><small>${escapeHtml(currency)}</small><strong>${escapeHtml(formatMoney(amount, currency))}</strong></span>`)
+          .join('');
+
+    const coverageMessage = !isTollGuru && tolls.price_coverage === 'partial'
+      ? t('priceCoveragePartial')
+      : (!isTollGuru && tolls.price_coverage === 'unpriced' ? t('priceCoverageNone') : '');
 
     const facilityHtml = facilities.length
       ? facilities.map((facility) => {
-          const facilityAmount = facility?.costs?.[tolls.payment];
-          const fallback = firstAvailableCost(facility?.costs || {});
-          const amount = facilityAmount ?? fallback?.amount ?? null;
-          const method = facilityAmount != null ? tolls.payment : fallback?.method;
-          const tags = Array.isArray(facility.tags) && facility.tags.length
-            ? `<div class="facility-tags">${facility.tags.slice(0, 5).map((tag) => `<span>${escapeHtml(tag)}</span>`).join('')}</div>`
+          const price = facility.amount != null
+            ? formatMoney(facility.amount, facility.currency || tolls.currency)
+            : (facility.charge_raw || t('priceNotMapped'));
+          const methods = Array.isArray(facility.payment_methods) ? facility.payment_methods : [];
+          const providerTags = Array.isArray(facility.tags) ? facility.tags : [];
+          const tags = [
+            ...providerTags.slice(0, 3),
+            ...methods.slice(0, 3).map((method) => paymentLabel(method)),
+            ...(facility.charge_conditional ? [facility.charge_conditional] : []),
+          ];
+          const tagHtml = tags.length
+            ? `<div class="facility-tags">${tags.slice(0, 5).map((tag) => `<span>${escapeHtml(tag)}</span>`).join('')}</div>`
             : '';
+          const source = facility.source || (isTollGuru ? 'TollGuru' : 'OpenStreetMap');
           return `
             <article class="facility-row">
-              <span class="facility-icon"><i class="fa-solid fa-coins"></i></span>
+              <span class="facility-icon"><i class="fa-solid ${facility.type === 'toll_road' ? 'fa-road' : 'fa-coins'}"></i></span>
               <div class="facility-copy">
                 <strong>${escapeHtml(facility.name || t('tollRoad'))}</strong>
-                <span>${escapeHtml([facility.road, facility.state, facility.country].filter(Boolean).join(' · '))}</span>
-                ${tags}
+                <span>${escapeHtml([facility.road, source].filter(Boolean).join(' · '))}</span>
+                ${tagHtml}
               </div>
               <div class="facility-price">
-                <small>${method ? escapeHtml(paymentLabel(method)) : escapeHtml(t('facilityCost'))}</small>
-                <strong>${amount == null ? '—' : escapeHtml(formatMoney(amount, facility.currency || tolls.currency))}</strong>
+                <small>${escapeHtml(t('facilityCost'))}</small>
+                <strong>${escapeHtml(price)}</strong>
               </div>
             </article>`;
         }).join('')
       : `<div class="empty-detail"><i class="fa-solid fa-circle-info"></i><span>${escapeHtml(t('noFacilityDetails'))}</span></div>`;
 
+    const providerText = isTollGuru
+      ? `TollGuru · ${paymentLabel(tolls.payment || 'tag')}`
+      : 'OpenStreetMap · Overpass';
+    const note = isTollGuru ? t('tollGuruNote') : t('tollEstimateNote');
+    const fallbackNote = tolls.fallback_from === 'tollguru'
+      ? `<small class="coverage-warning"><i class="fa-solid fa-rotate" aria-hidden="true"></i> ${escapeHtml(t('tollFallbackNote'))}</small>`
+      : '';
+
     tollDetailsBody.innerHTML = `
       <div class="toll-total-box">
-        <div><span>${escapeHtml(t('selectedPayment'))}</span><strong>${escapeHtml(tolls.total == null ? '—' : formatMoney(tolls.total, tolls.currency))}</strong></div>
-        <small>${escapeHtml(t('tollEstimateNote'))}</small>
+        <div><span>${escapeHtml(t('selectedPayment'))}</span><strong>${escapeHtml(providerText)}</strong></div>
+        <small>${escapeHtml(note)}</small>
+        ${fallbackNote}
+        ${coverageMessage ? `<small class="coverage-warning"><i class="fa-solid fa-circle-info"></i> ${escapeHtml(coverageMessage)}</small>` : ''}
       </div>
       ${totals ? `<div class="cost-grid"><span class="section-kicker">${escapeHtml(t('availableTotals'))}</span><div class="cost-chips">${totals}</div></div>` : ''}
       <div class="facility-list">${facilityHtml}</div>`;
@@ -460,18 +504,17 @@
     return t(`payment_${method}`);
   }
 
-  function firstAvailableCost(costs) {
-    for (const method of ['tag', 'prepaidCard', 'cash', 'licensePlate', 'creditCard']) {
-      if (costs[method] != null) return { method, amount: costs[method] };
-    }
-    return null;
+  function facilityCostText(facility, fallbackCurrency) {
+    if (facility?.amount != null) return `${t('facilityCost')}: ${formatMoney(facility.amount, facility.currency || fallbackCurrency)}`;
+    if (facility?.charge_raw) return `${t('facilityCost')}: ${facility.charge_raw}`;
+    return t('priceNotMapped');
   }
 
-  function facilityCostText(facility, selectedPayment, currency) {
-    const direct = facility?.costs?.[selectedPayment];
-    if (direct != null) return `${paymentLabel(selectedPayment)}: ${formatMoney(direct, facility.currency || currency)}`;
-    const fallback = firstAvailableCost(facility?.costs || {});
-    return fallback ? `${paymentLabel(fallback.method)}: ${formatMoney(fallback.amount, facility.currency || currency)}` : '';
+  function formatMappedTotals(tolls) {
+    if (tolls?.total != null) return formatMoney(tolls.total, tolls.currency);
+    const entries = Object.entries(tolls?.totals_by_currency || {});
+    if (!entries.length) return '—';
+    return entries.slice(0, 2).map(([currency, amount]) => formatMoney(amount, currency)).join(' + ');
   }
 
   function formatMoney(value, currency) {
@@ -546,7 +589,20 @@
         closeSuggestions(state);
         return;
       }
-      state.timer = window.setTimeout(() => searchSuggestions(state, query), 340);
+
+      const cached = getCachedSuggestions(query);
+      if (cached) {
+        state.results = cached;
+        renderSuggestions(state);
+      } else {
+        const prefixResults = getPrefixSuggestions(query);
+        if (prefixResults.length) {
+          state.results = prefixResults;
+          renderSuggestions(state);
+        }
+      }
+
+      state.timer = window.setTimeout(() => searchSuggestions(state, query), 170);
     });
 
     input.addEventListener('keydown', (event) => handleSuggestionKeys(event, state));
@@ -558,19 +614,31 @@
   }
 
   async function searchSuggestions(state, query) {
+    const cached = getCachedSuggestions(query);
+    if (cached) {
+      if (state.input.value.trim() !== query) return;
+      state.results = cached;
+      state.activeIndex = -1;
+      renderSuggestions(state);
+      return;
+    }
+
     state.controller = new AbortController();
     try {
       const params = new URLSearchParams({ q: query, lang: locale, limit: '6' });
-      const response = await fetch(`api/search.php?${params.toString()}`, {
-        headers: { Accept: 'application/json' },
-        signal: state.controller.signal,
-      });
-      const data = await response.json();
-      if (!response.ok || data.ok === false) throw new Error(data.error || t('searchUnavailable'));
+      let results = [];
 
-      let results = Array.isArray(data.results) ? data.results : [];
-      if (data.degraded === true) results = await searchPhotonDirect(params, state.controller.signal);
+      // The browser talks to Photon first to avoid an extra PHP network hop.
+      // If CORS/provider access is unavailable, the local PHP endpoint takes over.
+      try {
+        results = await searchPhotonDirect(params, state.controller.signal);
+      } catch (directError) {
+        if (directError?.name === 'AbortError') throw directError;
+        results = await searchSuggestionsBackend(params, state.controller.signal);
+      }
+
       if (state.input.value.trim() !== query) return;
+      putCachedSuggestions(query, results);
       state.results = results;
       state.activeIndex = -1;
       renderSuggestions(state);
@@ -580,6 +648,49 @@
       state.dropdown.innerHTML = `<div class="suggestion-empty">${escapeHtml(t('searchUnavailable'))}</div>`;
       openSuggestions(state);
     }
+  }
+
+  async function searchSuggestionsBackend(params, signal) {
+    const response = await fetch(`api/search.php?${params.toString()}`, {
+      headers: { Accept: 'application/json' },
+      signal,
+    });
+    const data = await response.json();
+    if (!response.ok || data.ok === false) throw new Error(data.error || t('searchUnavailable'));
+    return Array.isArray(data.results) ? data.results : [];
+  }
+
+  function cacheKeyForSuggestions(query) {
+    return `${locale}|${String(query).trim().toLocaleLowerCase(locale)}`;
+  }
+
+  function getCachedSuggestions(query) {
+    const value = suggestionCache.get(cacheKeyForSuggestions(query));
+    return Array.isArray(value) ? value.map((item) => ({ ...item })) : null;
+  }
+
+  function putCachedSuggestions(query, results) {
+    const key = cacheKeyForSuggestions(query);
+    if (suggestionCache.has(key)) suggestionCache.delete(key);
+    suggestionCache.set(key, Array.isArray(results) ? results.map((item) => ({ ...item })) : []);
+    while (suggestionCache.size > suggestionCacheLimit) {
+      suggestionCache.delete(suggestionCache.keys().next().value);
+    }
+  }
+
+  function getPrefixSuggestions(query) {
+    const normalized = String(query).trim().toLocaleLowerCase(locale);
+    if (normalized.length < 4) return [];
+    const entries = [...suggestionCache.entries()].reverse();
+    for (const [key, results] of entries) {
+      const separator = key.indexOf('|');
+      if (separator < 0 || key.slice(0, separator) !== locale) continue;
+      const cachedQuery = key.slice(separator + 1);
+      if (!normalized.startsWith(cachedQuery) || cachedQuery.length < 3) continue;
+      const filtered = results.filter((item) => String(item.label || '').toLocaleLowerCase(locale).includes(normalized));
+      if (filtered.length) return filtered.slice(0, 6).map((item) => ({ ...item }));
+    }
+    return [];
   }
 
   async function searchPhotonDirect(params, signal) {
@@ -741,6 +852,119 @@
     autocompleteStates.forEach(closeSuggestions);
   }
 
+  function createCustomSelect(root) {
+    const select = root.querySelector('select');
+    const trigger = root.querySelector('.custom-select-trigger');
+    const menu = root.querySelector('.custom-select-menu');
+    const value = root.querySelector('[data-select-value]');
+    const icon = root.querySelector('[data-select-icon]');
+    const options = [...root.querySelectorAll('.custom-select-option')];
+    let activeIndex = Math.max(0, options.findIndex((option) => option.dataset.value === select.value));
+
+    const close = (focusTrigger = false) => {
+      root.classList.remove('open');
+      menu.classList.add('hidden');
+      trigger.setAttribute('aria-expanded', 'false');
+      if (focusTrigger) trigger.focus();
+    };
+
+    const open = () => {
+      closeAllCustomSelects(root);
+      root.classList.add('open');
+      menu.classList.remove('hidden');
+      trigger.setAttribute('aria-expanded', 'true');
+      activeIndex = Math.max(0, options.findIndex((option) => option.dataset.value === select.value));
+      setCustomSelectActive({ options }, activeIndex);
+      window.requestAnimationFrame(() => options[activeIndex]?.focus({ preventScroll: true }));
+    };
+
+    const choose = (option, focusTrigger = true) => {
+      if (!option) return;
+      select.value = option.dataset.value || '';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      syncCustomSelect({ root, select, value, icon, options });
+      close(focusTrigger);
+    };
+
+    trigger.addEventListener('click', () => root.classList.contains('open') ? close() : open());
+    trigger.addEventListener('keydown', (event) => {
+      if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
+        event.preventDefault();
+        open();
+      }
+    });
+
+    options.forEach((option, index) => {
+      option.addEventListener('click', () => choose(option));
+      option.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowDown') {
+          activeIndex = Math.min(index + 1, options.length - 1);
+          setCustomSelectActive({ options }, activeIndex);
+          options[activeIndex]?.focus();
+          event.preventDefault();
+        } else if (event.key === 'ArrowUp') {
+          activeIndex = Math.max(index - 1, 0);
+          setCustomSelectActive({ options }, activeIndex);
+          options[activeIndex]?.focus();
+          event.preventDefault();
+        } else if (event.key === 'Home') {
+          activeIndex = 0;
+          setCustomSelectActive({ options }, activeIndex);
+          options[activeIndex]?.focus();
+          event.preventDefault();
+        } else if (event.key === 'End') {
+          activeIndex = options.length - 1;
+          setCustomSelectActive({ options }, activeIndex);
+          options[activeIndex]?.focus();
+          event.preventDefault();
+        } else if (event.key === 'Escape') {
+          close(true);
+          event.preventDefault();
+        } else if (event.key === 'Enter' || event.key === ' ') {
+          choose(option);
+          event.preventDefault();
+        } else if (event.key === 'Tab') {
+          close();
+        }
+      });
+    });
+
+    const state = { root, select, trigger, menu, value, icon, options, close };
+    syncCustomSelect(state);
+    return state;
+  }
+
+  function syncCustomSelect(state) {
+    const selected = state.options.find((option) => option.dataset.value === state.select.value) || state.options[0];
+    if (!selected) return;
+    const text = selected.querySelector('span')?.textContent?.trim() || state.select.selectedOptions?.[0]?.textContent?.trim() || '';
+    state.value.textContent = text;
+    if (state.icon) {
+      const iconName = selected.dataset.icon || 'fa-circle';
+      state.icon.className = `fa-solid ${iconName}`;
+    }
+    state.options.forEach((option) => {
+      const isSelected = option === selected;
+      option.classList.toggle('selected', isSelected);
+      option.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+    });
+  }
+
+  function refreshCustomSelects() {
+    if (!Array.isArray(customSelectStates)) return;
+    customSelectStates.forEach(syncCustomSelect);
+  }
+
+  function setCustomSelectActive(state, index) {
+    state.options.forEach((option, optionIndex) => option.classList.toggle('keyboard-active', optionIndex === index));
+  }
+
+  function closeAllCustomSelects(exceptRoot = null) {
+    customSelectStates.forEach((state) => {
+      if (state.root !== exceptRoot) state.close();
+    });
+  }
+
   function looksLikeCoordinates(value) {
     return /^\s*-?\d+(?:\.\d+)?\s*[,;]\s*-?\d+(?:\.\d+)?\s*$/.test(value);
   }
@@ -805,26 +1029,79 @@
   streetMapButton.addEventListener('click', () => setMapMode('street'));
   satelliteMapButton.addEventListener('click', () => setMapMode('satellite'));
 
-  map.on('click', (event) => {
-    closeAllSuggestions();
-    clickPoints.push(event.latlng);
-    if (clickPoints.length === 1) {
-      autocompleteStates[0].selected = null;
-      fromInput.value = `${event.latlng.lat.toFixed(6)}, ${event.latlng.lng.toFixed(6)}`;
-      setStatus(t('clickStart'), 'info');
-      return;
-    }
+  function assignMapPoint(target, latlng) {
+    const state = target === 'from' ? autocompleteStates[0] : autocompleteStates[1];
+    state.selected = null;
+    state.input.value = `${latlng.lat.toFixed(6)}, ${latlng.lng.toFixed(6)}`;
+    closeSuggestions(state);
+    map.closePopup();
+    setStatus(target === 'from' ? t('clickStart') : t('clickEnd'), 'info');
+  }
 
-    const destination = clickPoints[1];
-    autocompleteStates[1].selected = null;
-    toInput.value = `${destination.lat.toFixed(6)}, ${destination.lng.toFixed(6)}`;
-    clickPoints = [];
-    setStatus(t('clickEnd'), 'loading');
-    requestRoute(fromInput.value, toInput.value, { from: fromInput.value, to: toInput.value });
+  function openMapPointPicker(latlng) {
+    closeAllSuggestions();
+    closeAllCustomSelects();
+    const content = document.createElement('div');
+    content.className = 'map-point-picker';
+    content.innerHTML = `
+      <strong>${escapeHtml(t('mapPickTitle'))}</strong>
+      <div class="map-point-picker-actions">
+        <button type="button" data-map-target="from"><i class="fa-solid fa-circle-dot"></i><span>${escapeHtml(t('setAsStart'))}</span></button>
+        <button type="button" data-map-target="to"><i class="fa-solid fa-location-dot"></i><span>${escapeHtml(t('setAsDestination'))}</span></button>
+      </div>`;
+    content.querySelector('[data-map-target="from"]').addEventListener('click', () => assignMapPoint('from', latlng));
+    content.querySelector('[data-map-target="to"]').addEventListener('click', () => assignMapPoint('to', latlng));
+    L.popup({ closeButton: false, className: 'map-point-popup', offset: [0, -4], autoPanPadding: [24, 24] })
+      .setLatLng(latlng)
+      .setContent(content)
+      .openOn(map);
+  }
+
+  let suppressContextMenuUntil = 0;
+  map.on('contextmenu', (event) => {
+    if (Date.now() < suppressContextMenuUntil) return;
+    openMapPointPicker(event.latlng);
   });
+
+  const mapContainer = map.getContainer();
+  let longPressTimer = null;
+  let longPressStart = null;
+
+  function cancelLongPress() {
+    if (longPressTimer) window.clearTimeout(longPressTimer);
+    longPressTimer = null;
+    longPressStart = null;
+  }
+
+  mapContainer.addEventListener('pointerdown', (event) => {
+    if (event.pointerType !== 'touch' || !event.isPrimary) return;
+    longPressStart = { x: event.clientX, y: event.clientY };
+    const clientX = event.clientX;
+    const clientY = event.clientY;
+    longPressTimer = window.setTimeout(() => {
+      const rect = mapContainer.getBoundingClientRect();
+      const point = L.point(clientX - rect.left, clientY - rect.top);
+      const latlng = map.containerPointToLatLng(point);
+      suppressContextMenuUntil = Date.now() + 1200;
+      openMapPointPicker(latlng);
+      if (navigator.vibrate) navigator.vibrate(20);
+      cancelLongPress();
+    }, 650);
+  }, { passive: true });
+
+  mapContainer.addEventListener('pointermove', (event) => {
+    if (!longPressStart) return;
+    if (Math.hypot(event.clientX - longPressStart.x, event.clientY - longPressStart.y) > 12) cancelLongPress();
+  }, { passive: true });
+  mapContainer.addEventListener('pointerup', cancelLongPress, { passive: true });
+  mapContainer.addEventListener('pointercancel', cancelLongPress, { passive: true });
+  mapContainer.addEventListener('pointerleave', (event) => {
+    if (event.pointerType === 'touch') cancelLongPress();
+  }, { passive: true });
 
   document.addEventListener('click', (event) => {
     if (!event.target.closest('.autocomplete-wrap')) closeAllSuggestions();
+    if (!event.target.closest('[data-custom-select]')) closeAllCustomSelects();
   });
 
   applyLocale();

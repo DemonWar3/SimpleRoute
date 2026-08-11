@@ -1,70 +1,154 @@
 # SimpleRoute
 
-SimpleRoute is a PHP route-planning project built for local XAMPP use, self-hosted deployments, and reuse from other websites through a JSON API or lightweight SDK clients.
+SimpleRoute is a lightweight, self-hosted route planner built with PHP and JavaScript. It can run directly under XAMPP, be deployed on a normal PHP host, or be reused from another website through its JSON API and small SDK clients.
 
-Enter two addresses, place names, coordinates, or map points and SimpleRoute draws the route, shows distance and travel time, lists the main roads used, detects named bridges/tunnels and ferry crossings from route steps, and can add vehicle-specific toll totals and toll-facility details when a toll-data provider is configured.
-
-The default stack uses Leaflet for the map, OpenStreetMap tiles, Photon for type-ahead place search, Nominatim for final geocoding, and OSRM for routing. Toll pricing is an optional server-side TollGuru integration so API keys never need to be exposed in browser JavaScript.
+Enter two addresses, place names, coordinates, or map points and SimpleRoute draws a route, shows distance and estimated travel time, lists the main roads used, detects named bridges, tunnels and ferry crossings, and adds toll information from TollGuru when configured or OpenStreetMap when no API key is available.
 
 ## Preview
 
-<img src="./assets/simpleroute-preview.png" alt="SimpleRoute route planner preview" width="100%">
+<img src="./docs/images/simpleroute-preview.png" alt="SimpleRoute route planner preview" width="100%">
 
 ## Features
 
-- Two-location route planning using addresses, place names, coordinates, or map clicks
-- Responsive Leaflet map with route geometry and start/end markers
-- Address autocomplete with mouse and keyboard navigation
-- English-first UI with optional Turkish mode saved in `localStorage`
-- Street and satellite map modes
-- Distance and estimated travel time
-- Main-road breakdown with approximate distance traveled on each road
-- Named bridge and tunnel detection from route steps
-- Ferry / water-crossing detection when routing data reports a ferry step
-- Optional live toll intelligence for the exact selected route polyline
-- Vehicle-specific toll requests for car/SUV, motorcycle, light commercial, 2-axle truck, and 2-axle bus
-- Toll payment views for electronic tag/pass, cash, prepaid card, credit card, and plate billing when the provider supplies those rates
-- Total toll cost plus individual toll-road / toll-facility details
-- Toll locations displayed as markers on the map when coordinates are available
-- REST API for search, geocoding, routing, route details, and toll results
-- PHP SDK and browser JavaScript SDK
-- Multi-domain CORS, including wildcard subdomains
-- File-based cache and simple per-IP rate limiting
-- Provider URLs configurable for self-hosted or production replacements
+- Address and place search with type-ahead suggestions
+- Coordinate input in `latitude, longitude` format
+- Route drawing with distance and estimated travel time
+- Multiple route alternatives requested from OSRM; the shortest returned alternative is selected
+- Street map and satellite view
+- Main-road breakdown from route steps
+- Bridge and tunnel detection
+- Ferry and water-crossing detection
+- Automatic toll provider selection
+- TollGuru support when an API key is configured
+- Automatic TollGuru polyline → origin/destination fallback in `auto` mode
+- Keyless OpenStreetMap + Overpass fallback when no key is configured or TollGuru is unavailable
+- Toll booth and toll gantry markers on the map
+- Vehicle and payment-specific TollGuru totals when available
+- Best-effort parsing of OpenStreetMap `charge=*` values in fallback mode
+- Vehicle selection for vehicle-specific toll calculations
+- Custom vehicle and payment dropdowns
+- English interface by default with Turkish language support
+- Language choice stored in `localStorage`
+- Desktop map point selection with right click
+- Mobile map point selection with press-and-hold
+- Responsive layout for desktop, tablet and mobile
+- JSON API
+- PHP SDK
+- JavaScript SDK
+- Configurable CORS / multi-domain use
+- File-based cache and simple API rate limiting
 - No database required
-- PHP 8.1+ / XAMPP friendly
-- MIT licensed
+- No paid API key required for the included default stack
 
-## Important note about toll prices
+## Toll data
 
-Routing itself does not require an API key. Accurate toll prices are different: tolls depend on the road, vehicle class, payment method, time, and local toll rules, and OpenStreetMap/OSRM do not provide a complete live price database.
+SimpleRoute can work with or without a commercial toll API.
 
-SimpleRoute therefore keeps normal routing fully usable without a paid service and makes toll pricing an optional backend provider. The included TollGuru adapter sends the complete selected OSRM route polyline to the toll service so the toll result matches the route drawn by SimpleRoute instead of calculating an unrelated route only from the origin and destination.
+### Provider order
 
-If no toll API key is configured, the route still works and the interface clearly marks toll prices as not configured rather than inventing a price or incorrectly showing zero.
+1. If `tolls.api_key` / `SIMPLEROUTE_TOLLGURU_API_KEY` is configured, SimpleRoute prefers **TollGuru**.
+2. With `tollguru_mode=auto`, the exact displayed route polyline is tried first.
+3. If that key is not authorized for TollTally / polyline access, SimpleRoute automatically tries TollGuru's standard origin/destination endpoint.
+4. If TollGuru is unavailable, denied, or no API key is configured, SimpleRoute falls back to **OpenStreetMap + Overpass**.
+
+The default `auto` mode is useful for TollGuru keys with different product permissions. A TollGuru failure does not prevent the route itself from loading.
+
+### TollGuru configuration
+
+The recommended place for a private key is `config/local.php`:
+
+```php
+<?php
+
+return [
+    'tolls' => [
+        'api_key' => 'YOUR_TOLLGURU_API_KEY',
+        'tollguru_mode' => 'auto',
+    ],
+];
+```
+
+`config/local.php` is ignored by Git. The same key can be supplied with:
+
+```text
+SIMPLEROUTE_TOLLGURU_API_KEY
+```
+
+Supported modes are:
+
+- `auto` — try exact-route polyline first, then standard origin/destination
+- `polyline` — use only the exact-route TollGuru polyline endpoint
+- `origin_destination` — use only TollGuru's standard origin/destination endpoint
+
+### OpenStreetMap fallback
+
+The keyless fallback queries OpenStreetMap through Overpass and looks for route-near features such as:
+
+- `toll=yes`
+- `barrier=toll_booth`
+- `highway=toll_gantry`
+- vehicle-specific tags such as `toll:motorcar=yes` or `toll:hgv=yes`
+- `charge=*` and selected vehicle-specific `charge:*` values
+- `payment:*` tags when available
+
+SimpleRoute does not invent toll prices and does not treat an unknown toll as free. A price is added to the OpenStreetMap fallback total only when a simple machine-readable value such as `25 TRY` or `4.50 EUR` is available. Unknown prices are shown as **Price not mapped** instead of `0`.
+
+For a higher-traffic installation, set `SIMPLEROUTE_OVERPASS_URL` to your own or another suitable Overpass instance rather than relying indefinitely on a shared public server.
+
+## Map point selection
+
+Normal map clicks are left alone for navigation and zooming.
+
+On desktop:
+
+1. Right-click the desired map position.
+2. Choose **Set as start** or **Set as destination**.
+
+On phones and tablets:
+
+1. Press and hold the desired map position.
+2. Choose **Set as start** or **Set as destination**.
+
+The application never overwrites an existing location from an ordinary click or double click.
 
 ## Requirements
 
 - PHP 8.1 or newer
-- Apache; XAMPP works well
-- PHP cURL extension **or** `allow_url_fopen`
-- Internet access for the default external map/geocoding/routing providers
-- Optional TollGuru API key for live toll prices
+- PHP cURL extension recommended
+- Apache, nginx, PHP's built-in development server, or XAMPP
+- Internet access for the default external map/search/routing data providers
+
+A database and Composer are not required for the default installation.
 
 ## XAMPP installation
 
-1. Copy the project folder into `C:\xampp\htdocs\`.
-2. Keep the folder name as `simpleroute`, or use another name if you prefer.
-3. Start Apache from XAMPP.
-4. Open `http://localhost/simpleroute/`.
+Copy the `simpleroute` folder to:
 
-No database setup is required.
+```text
+C:\xampp\htdocs\simpleroute
+```
 
-## Toll setup
+Start Apache and open:
 
-Do not place a real API key in `config/app.php` before publishing the repository.
+```text
+http://localhost/simpleroute/
+```
 
-Copy:
+If the project files are placed directly inside `htdocs`, it can also run from:
+
+```text
+http://localhost/
+```
+
+## Configuration
+
+The main configuration is in:
+
+```text
+config/app.php
+```
+
+For machine-specific overrides, copy:
 
 ```text
 config/local.example.php
@@ -76,125 +160,67 @@ to:
 config/local.php
 ```
 
-and set your key:
+`config/local.php` is ignored by Git.
 
-```php
-<?php
-
-return [
-    'tolls' => [
-        'api_key' => 'YOUR_TOLLGURU_API_KEY',
-    ],
-];
-```
-
-`config/local.php` is ignored by Git so local credentials do not get pushed to GitHub.
-
-You can also use an environment variable:
+Useful environment variables include:
 
 ```text
-SIMPLEROUTE_TOLLGURU_API_KEY=your-key
+SIMPLEROUTE_APP_NAME
+SIMPLEROUTE_LOCALE
+SIMPLEROUTE_ALLOWED_ORIGINS
+SIMPLEROUTE_NOMINATIM_URL
+SIMPLEROUTE_AUTOCOMPLETE_URL
+SIMPLEROUTE_AUTOCOMPLETE_PUBLIC_URL
+SIMPLEROUTE_OSRM_URL
+SIMPLEROUTE_TOLLGURU_API_KEY
+SIMPLEROUTE_TOLLGURU_MODE
+SIMPLEROUTE_TOLLGURU_URL
+SIMPLEROUTE_OVERPASS_URL
+SIMPLEROUTE_TILE_URL
+SIMPLEROUTE_SATELLITE_TILE_URL
+SIMPLEROUTE_USER_AGENT
 ```
 
-Optional toll-provider base URL:
+## Multi-domain / CORS
+
+By default the API accepts all origins. For a public deployment it is better to define explicit origins:
 
 ```text
-SIMPLEROUTE_TOLLGURU_URL=https://apis.tollguru.com
+SIMPLEROUTE_ALLOWED_ORIGINS=https://example.com,https://app.example.com
 ```
 
-The adapter uses TollGuru's complete-polyline endpoint so the toll lookup follows the actual route geometry returned by OSRM. The API key is used only in PHP and is never sent to the browser.
+Wildcard subdomains are supported in the configuration layer, so one backend can be used by several frontend domains when required.
 
-## Vehicle and payment options
+## API
 
-The browser and SDK can request one of these included vehicle profiles:
+### Route
 
-```text
-2AxlesAuto
-2AxlesMotorcycle
-2AxlesLCV
-2AxlesTruck
-2AxlesBus
+```http
+GET /api/route.php?from=Istanbul&to=Ankara
 ```
 
-Payment values:
+or:
 
-```text
-tag
-cash
-prepaidCard
-creditCard
-licensePlate
+```http
+POST /api/route.php
+Content-Type: application/json
 ```
 
-Availability depends on the toll system and provider response. For example, a route may support an electronic transponder/tag price but not a cash price.
-
-## Configuration
-
-The default configuration lives in `config/app.php`. Local overrides can be placed in `config/local.php`.
-
-### Multiple domains / CORS
-
-The API is public by default:
-
-```php
-'allowed_origins' => ['*'],
+```json
+{
+  "from": "41.0370, 28.9850",
+  "to": "39.9334, 32.8597",
+  "vehicle": "2AxlesAuto",
+  "payment": "tag"
+}
 ```
 
-For selected domains:
-
-```php
-'allowed_origins' => [
-    'https://example.com',
-    'https://app.example.com',
-    'https://*.customer.example',
-],
-```
-
-Environment variable form:
-
-```text
-SIMPLEROUTE_ALLOWED_ORIGINS=https://example.com,https://*.customer.example
-```
-
-### Geocoding
-
-```text
-SIMPLEROUTE_NOMINATIM_URL=https://nominatim.openstreetmap.org
-SIMPLEROUTE_CONTACT_EMAIL=you@example.com
-SIMPLEROUTE_USER_AGENT=MyRouteSite/1.0 (+https://example.com; contact: you@example.com)
-```
-
-### Autocomplete
-
-```text
-SIMPLEROUTE_AUTOCOMPLETE_URL=https://photon.komoot.io
-SIMPLEROUTE_AUTOCOMPLETE_PUBLIC_URL=https://photon.komoot.io
-```
-
-Turkish interface searches keep the Turkish UTF-8 query but use Photon's default result language because the public Photon API does not accept `tr` as a `lang` value. English mode requests `lang=en`.
-
-### Routing
-
-```text
-SIMPLEROUTE_OSRM_URL=https://router.project-osrm.org
-SIMPLEROUTE_OSRM_PROFILE=driving
-```
-
-### Map tiles
-
-```text
-SIMPLEROUTE_TILE_URL=https://tile.openstreetmap.org/{z}/{x}/{y}.png
-SIMPLEROUTE_SATELLITE_TILE_URL=https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}
-```
-
-For a public production deployment, use providers or self-hosted services appropriate for your traffic and keep the required attribution visible.
-
-## REST API
+The response contains the resolved points, route geometry, distance, duration, road details, structures, water crossings and toll information.
 
 ### Search
 
 ```http
-GET /api/search.php?q=Mersin&lang=tr&limit=6
+GET /api/search.php?q=mersin&lang=tr&limit=6
 ```
 
 ### Geocode
@@ -203,33 +229,6 @@ GET /api/search.php?q=Mersin&lang=tr&limit=6
 GET /api/geocode.php?q=Istanbul
 ```
 
-### Route with toll preferences
-
-```http
-POST /api/route.php
-Content-Type: application/json
-
-{
-  "from": "Istanbul",
-  "to": "Ankara",
-  "vehicle": "2AxlesAuto",
-  "payment": "tag"
-}
-```
-
-The response includes:
-
-```text
-from / to       resolved locations
-route           distance, duration, geometry, route legs
-details.roads   main roads and distance estimates
-details.structures named bridges/tunnels detected in route steps
-details.water_crossings ferry/water crossings
-tolls           toll status, total, payment options and facilities
-```
-
-If toll pricing is not configured, `tolls.status` is `not_configured`. A missing provider key does not make the route endpoint fail.
-
 ## PHP SDK
 
 ```php
@@ -237,126 +236,123 @@ If toll pricing is not configured, `tolls.status` is `not_configured`. A missing
 
 require __DIR__ . '/sdk/SimpleRouteClient.php';
 
-use SimpleRoute\Sdk\SimpleRouteClient;
+$client = new SimpleRoute\Sdk\SimpleRouteClient('http://localhost/simpleroute');
+$route = $client->route('Istanbul', 'Ankara');
 
-$client = new SimpleRouteClient('http://localhost/simpleroute');
-$result = $client->route('Istanbul', 'Ankara', [
-    'vehicle' => '2AxlesAuto',
-    'payment' => 'tag',
-]);
-
-echo $result['route']['distance_km'] . " km\n";
-
-if ($result['tolls']['status'] === 'ok') {
-    echo $result['tolls']['total'] . ' ' . $result['tolls']['currency'];
-}
+print_r($route);
 ```
 
 ## JavaScript SDK
 
 ```html
-<script type="module">
-  import { SimpleRouteClient } from './sdk/simpleroute.js';
+<script src="/simpleroute/sdk/simpleroute.js"></script>
+<script>
+  const client = new SimpleRouteClient('http://localhost/simpleroute');
 
-  const client = new SimpleRouteClient('https://routes.example.com');
-  const result = await client.route('Istanbul', 'Ankara', {
-    vehicle: '2AxlesAuto',
-    payment: 'tag'
-  });
-
-  console.log(result.route.distance_km);
-  console.log(result.tolls);
+  client.route('Istanbul', 'Ankara').then(console.log);
 </script>
 ```
 
-## About route details
+## Default services
 
-OSRM provides turn-by-turn route steps, road names, distance, duration and travel mode. SimpleRoute summarizes those steps into a readable road list. Ferry crossings are detected from the routing mode where possible. Bridge/tunnel labels are detected from names returned in the route steps, so this section is useful route context but is not intended to be a complete infrastructure registry.
+SimpleRoute is designed so providers can be replaced from configuration.
 
-Toll facilities and prices are separate from this heuristic route summary and come from the configured toll provider.
+- [Leaflet](https://leafletjs.com/) — interactive map UI
+- [OpenStreetMap](https://www.openstreetmap.org/) — map and geographic data
+- [Photon](https://github.com/komoot/photon) — type-ahead place search
+- [Nominatim](https://nominatim.org/) — final geocoding
+- [OSRM](https://project-osrm.org/) — route calculation
+- [Overpass API](https://overpass-api.de/) — OSM toll feature queries
+- [Font Awesome Free](https://fontawesome.com/) — interface icons
+- Google Fonts — typography
 
-## About “shortest route”
+Public community services have usage limits and availability constraints. They are convenient for development, portfolios and light installations. A production service with significant traffic should use appropriately provisioned/self-hosted providers or services whose terms match the expected load.
 
-SimpleRoute asks OSRM for alternatives and chooses the lowest-distance route among the alternatives returned by that routing service. This is not a mathematical guarantee of the globally shortest possible path across the entire road graph.
-
-## Project layout
+## Project structure
 
 ```text
-api/                 JSON endpoints
-assets/              Browser JavaScript and CSS
-config/              Default and local configuration
-examples/            SDK examples
-sdk/                 PHP and JavaScript clients
-src/                 Backend classes
-storage/cache/       Runtime cache and rate-limit files
-index.php             Browser interface
+simpleroute/
+├── api/
+├── assets/
+├── config/
+├── docs/
+├── examples/
+├── sdk/
+├── src/
+├── storage/
+├── bootstrap.php
+├── index.php
+└── README.md
 ```
 
 ## License
 
-MIT
+SimpleRoute is released under the MIT License. See `LICENSE`.
+
+## Thanks
+
+SimpleRoute builds on open geographic data and open-source projects. Thanks to the OpenStreetMap contributors and the developers and maintainers of Leaflet, Photon, Nominatim, OSRM and Overpass API.
+
+Contributions, fixes and improvements are welcome.
 
 ---
 
-# Türkçe
+# SimpleRoute — Türkçe
 
-SimpleRoute; XAMPP üzerinde çalıştırılabilen, kendi sunucunuzda barındırılabilen ve JSON API / SDK üzerinden başka sitelere entegre edilebilen PHP tabanlı bir rota planlama projesidir.
+SimpleRoute, PHP ve JavaScript ile geliştirilmiş hafif ve kendi sunucunda çalıştırılabilen bir rota planlama projesidir. XAMPP altında doğrudan çalıştırılabilir, standart bir PHP hosting'e kurulabilir veya JSON API / SDK istemcileri üzerinden başka sitelerde kullanılabilir.
 
-İki adres, yer adı, koordinat veya harita noktası girildiğinde rotayı çizer; mesafe ve süreyi gösterir; kullanılan ana yolları listeler; rota adımlarından köprü, tünel ve feribot geçişlerini çıkarmaya çalışır. Bir geçiş ücreti sağlayıcısı yapılandırıldığında seçilen aracın ücretli yol ve geçiş maliyetlerini de aynı rota üzerinde gösterebilir.
-
-Varsayılan yapıda harita için Leaflet, OpenStreetMap tile'ları, adres önerileri için Photon, son adres çözümleme için Nominatim ve rota için OSRM kullanılır. Canlı geçiş ücretleri isteğe bağlı olarak sunucu tarafındaki TollGuru entegrasyonundan alınır; API anahtarı JavaScript tarafına gönderilmez.
-
-## Önizleme
-
-<img src="./assets/simpleroute-preview.png" alt="SimpleRoute route planner preview" width="100%">
+İki adres, yer adı, koordinat veya harita noktası girildiğinde rota çizilir; mesafe ve tahmini süre gösterilir; kullanılan ana yollar listelenir; köprü, tünel ve feribot geçişleri incelenir. TollGuru API anahtarı tanımlıysa ücretli geçiş bilgileri TollGuru'dan, anahtar yoksa OpenStreetMap + Overpass üzerinden alınır.
 
 ## Özellikler
 
-- İki adres, yer adı, koordinat veya harita tıklaması arasında rota oluşturma
-- Responsive Leaflet haritası
-- Klavye ve mouse ile kullanılabilen adres autocomplete
-- Varsayılan İngilizce arayüz, Türkçe seçeneği ve `localStorage` ile dil tercihini saklama
+- Yazarken adres ve konum önerileri
+- `enlem, boylam` koordinat girişi
+- Harita üzerinde rota çizimi
+- Mesafe ve tahmini süre
+- OSRM'den gelen alternatifler arasından mesafesi en düşük rotanın seçilmesi
 - Normal harita ve uydu görünümü
-- Mesafe ve tahmini sürüş süresi
-- Kullanılan ana yolların ve yaklaşık yol mesafelerinin listelenmesi
-- Rota adımlarındaki isimlerden köprü/tünel bilgisi çıkarma
-- OSRM ferry modu üzerinden feribot / su geçişi bilgisi
-- Seçilen rota geometrisi için opsiyonel canlı geçiş ücreti hesabı
-- Otomobil/SUV, motosiklet, hafif ticari, 2 akslı kamyon ve 2 akslı otobüs seçenekleri
-- Sağlayıcı desteklediğinde elektronik geçiş, nakit, ön ödemeli kart, kredi kartı ve plakaya faturalama fiyatları
-- Toplam geçiş ücreti
-- Tek tek ücretli yol / ücret noktası detayları
-- Koordinatı bulunan ücret noktalarını haritada işaretleme
-- REST API
-- PHP SDK ve JavaScript SDK
-- Wildcard subdomain dahil multi-domain CORS desteği
-- Dosya tabanlı cache ve IP bazlı rate limit
-- Değiştirilebilir / self-host edilebilir sağlayıcı adresleri
+- Ana yol detayları
+- Köprü ve tünel algılama
+- Feribot / su geçişi algılama
+- Otomatik ücretli geçiş sağlayıcısı seçimi
+- API anahtarı varsa TollGuru kullanımı
+- `auto` modunda TollGuru polyline → origin/destination otomatik geçişi
+- API anahtarı yoksa veya TollGuru kullanılamazsa OpenStreetMap + Overpass yedeği
+- Haritada küçük toll booth / gantry işaretleri
+- TollGuru destekliyorsa araç ve ödeme türüne göre toplam ücret
+- OSM yedeğinde `charge=*` bilgilerinden mümkün olduğunda ücret okuma
+- Araç türüne göre ücretli geçiş değerlendirmesi
+- Özel tasarlanmış araç ve ödeme dropdown'ları
+- Varsayılan İngilizce arayüz
+- Türkçe dil seçeneği
+- Dil seçiminin tarayıcıda saklanması
+- Bilgisayarda sağ tık ile harita noktası seçimi
+- Telefonda basılı tutarak harita noktası seçimi
+- Mobil, tablet ve masaüstü uyumu
+- JSON API
+- PHP SDK
+- JavaScript SDK
+- Multi-domain / CORS desteği
+- Dosya tabanlı cache ve basit rate limit
 - Veritabanı gerektirmez
-- PHP 8.1+ ve XAMPP uyumludur
-- MIT lisanslıdır
+- Varsayılan yapı için ücretli API anahtarı gerektirmez
 
-## Geçiş ücretleri hakkında önemli bilgi
+## Ücretli yol ve fiyat bilgisi
 
-Normal rota hesabı API anahtarı gerektirmez. Ancak gerçek geçiş ücretleri aracın sınıfına, ödeme yöntemine, saate ve ilgili ücret sistemine göre değişir. OSRM ve OpenStreetMap eksiksiz, canlı bir geçiş ücreti veri tabanı sağlamaz.
+SimpleRoute ücretli geçiş verisini otomatik olarak uygun kaynaktan alır.
 
-Bu nedenle SimpleRoute rota sistemini ücretsiz çalışan çekirdekten ayırır ve geçiş ücretlerini opsiyonel bir backend sağlayıcısından alır. Dahili TollGuru adaptörü yalnızca başlangıç ve varışı göndermek yerine OSRM'nin çizdiği **tam rota polyline'ını** gönderir. Böylece geçiş ücreti hesabının ekranda çizilen rotayla eşleşmesi amaçlanır.
+### Sağlayıcı sırası
 
-API anahtarı yoksa rota yine çalışır. Sistem ücret için sahte bir `0` göstermek yerine ücret verisinin yapılandırılmadığını açıkça belirtir.
+1. `tolls.api_key` veya `SIMPLEROUTE_TOLLGURU_API_KEY` tanımlıysa önce **TollGuru** kullanılır.
+2. Varsayılan `auto` modunda önce ekranda çizilen rotanın polyline verisi TollGuru'ya gönderilir.
+3. API anahtarı TollTally / polyline erişimine sahip değilse standart TollGuru origin/destination endpoint'i otomatik denenir.
+4. TollGuru başarısız olursa veya hiç API anahtarı yoksa **OpenStreetMap + Overpass** yedeği devreye girer.
 
-## XAMPP kurulumu
+Bu sayede ücret servisi çalışmasa bile rota hesaplama özelliği çalışmaya devam eder.
 
-1. Proje klasörünü `C:\xampp\htdocs\` içine kopyalayın.
-2. Apache'yi çalıştırın.
-3. `http://localhost/simpleroute/` adresini açın.
+### TollGuru API anahtarı
 
-Veritabanı kurulumu gerekmez.
-
-## Canlı geçiş ücreti kurulumu
-
-GitHub'a göndereceğiniz `config/app.php` içine gerçek API anahtarı yazmayın.
-
-`config/local.example.php` dosyasını `config/local.php` adıyla kopyalayın:
+Özel anahtarı GitHub'a göndermemek için `config/local.example.php` dosyasını `config/local.php` olarak kopyalayıp şunu eklemek önerilir:
 
 ```php
 <?php
@@ -364,107 +360,88 @@ GitHub'a göndereceğiniz `config/app.php` içine gerçek API anahtarı yazmayı
 return [
     'tolls' => [
         'api_key' => 'YOUR_TOLLGURU_API_KEY',
+        'tollguru_mode' => 'auto',
     ],
 ];
 ```
 
-`config/local.php` `.gitignore` içindedir ve repository'ye eklenmez.
+`config/local.php` Git tarafından takip edilmez. İstersen anahtar `SIMPLEROUTE_TOLLGURU_API_KEY` ortam değişkeniyle de verilebilir.
 
-İsterseniz environment variable da kullanabilirsiniz:
+Desteklenen modlar:
 
-```text
-SIMPLEROUTE_TOLLGURU_API_KEY=your-key
-```
+- `auto` — önce polyline, yetki/erişim sorunu varsa origin/destination
+- `polyline` — yalnızca TollGuru polyline endpoint'i
+- `origin_destination` — yalnızca standart TollGuru origin/destination endpoint'i
 
-Sağlayıcı adresi:
+### Ücretsiz OpenStreetMap yedeği
 
-```text
-SIMPLEROUTE_TOLLGURU_URL=https://apis.tollguru.com
-```
+API anahtarı yoksa sistem Overpass API üzerinden OpenStreetMap verisini sorgulayarak rota yakınında şu tip kayıtları arar:
 
-## Araç tipleri
+- `toll=yes`
+- `barrier=toll_booth`
+- `highway=toll_gantry`
+- `toll:motorcar=yes`, `toll:hgv=yes` gibi araç türü etiketleri
+- `charge=*` ve ilgili `charge:*` alanları
+- mevcutsa `payment:*` ödeme bilgileri
 
-```text
-2AxlesAuto         Otomobil / SUV
-2AxlesMotorcycle   Motosiklet
-2AxlesLCV          Hafif ticari
-2AxlesTruck        2 akslı kamyon
-2AxlesBus          2 akslı otobüs
-```
+SimpleRoute bilinmeyen bir geçiş ücretini `0 TL` olarak göstermez. OSM üzerinde `25 TRY` gibi makine tarafından okunabilir bir fiyat varsa toplama dahil edilir; fiyat yoksa geçiş **Fiyat haritalanmamış** olarak gösterilir.
 
-## Ödeme tipleri
+## Haritadan konum seçme
 
-```text
-tag             Elektronik geçiş / transponder
-cash            Nakit
-prepaidCard     Ön ödemeli kart
-creditCard      Kredi kartı
-licensePlate    Plakaya faturalama
-```
+Normal tek veya çift tıklama artık başlangıç/varış değerlerini değiştirmez.
 
-Her ücretli yol bütün ödeme yöntemlerini desteklemek zorunda değildir. SimpleRoute sağlayıcının döndürdüğü mevcut fiyatları gösterir.
+Bilgisayarda:
 
-## API örneği
+1. Haritadaki istediğin noktaya sağ tıkla.
+2. **Başlangıç yap** veya **Varış yap** seçeneğini kullan.
 
-```http
-POST /api/route.php
-Content-Type: application/json
+Telefon ve tablette:
 
-{
-  "from": "İstanbul",
-  "to": "Ankara",
-  "vehicle": "2AxlesAuto",
-  "payment": "tag"
-}
-```
+1. Haritadaki noktaya basılı tut.
+2. Açılan menüden başlangıç veya varış olarak ata.
 
-Yanıtta rota verilerine ek olarak:
+Bu yapı mevcut bir konumun yanlışlıkla üzerine yazılmasını önler.
+
+## XAMPP kurulumu
+
+`simpleroute` klasörünü şuraya kopyala:
 
 ```text
-details.roads             kullanılan ana yollar
-details.structures        tespit edilen köprü/tüneller
-details.water_crossings   feribot / su geçişleri
-tolls.total               seçilen ödeme türü için toplam ücret
-tolls.available_totals    mevcut diğer ödeme toplamları
-tolls.facilities          tek tek ücretli geçiş noktaları
-tolls.currency            para birimi
+C:\xampp\htdocs\simpleroute
 ```
 
-bulunur.
-
-## Multi-domain kullanım
-
-API varsayılan olarak herkese açıktır. Sadece belirli domainlere izin vermek için:
-
-```php
-'allowed_origins' => [
-    'https://example.com',
-    'https://*.customer.example',
-],
-```
-
-veya:
+Apache'yi başlat ve şu adresi aç:
 
 ```text
-SIMPLEROUTE_ALLOWED_ORIGINS=https://example.com,https://*.customer.example
+http://localhost/simpleroute/
+```
+
+## Ayarlar
+
+Ana ayar dosyası:
+
+```text
+config/app.php
+```
+
+Bilgisayara/sunucuya özel ayarlar için `config/local.example.php` dosyasını `config/local.php` olarak kopyalayabilirsin. Bu dosya Git tarafından takip edilmez.
+
+TollGuru anahtarını ortam değişkeniyle vermek için:
+
+```text
+SIMPLEROUTE_TOLLGURU_API_KEY=YOUR_KEY
+```
+
+Overpass sunucusunu değiştirmek için örneğin:
+
+```text
+SIMPLEROUTE_OVERPASS_URL=https://your-overpass-instance.example/api/interpreter
 ```
 
 kullanılabilir.
 
-## Türkçe adres arama
+## Açık kaynak bileşenler
 
-Photon'un herkese açık API'si `lang=tr` değerini kabul etmediği için Türkçe modunda sorgu metni değiştirilmeden `lang=default` gönderilir. Böylece `Güvenevler`, `Yenişehir`, `Mersin` gibi Türkçe yer adları UTF-8 biçiminde korunur. İngilizce modunda `lang=en` kullanılır.
+Proje Leaflet, OpenStreetMap, Photon, Nominatim, OSRM, Overpass API ve Font Awesome Free gibi açık kaynak/açık veri projelerinden yararlanır. Bu projelerin geliştiricilerine, sunucu sağlayıcılarına ve OpenStreetMap katkıcılarına teşekkürler.
 
-## SDK
-
-PHP ve JavaScript SDK'larında `route()` çağrısı araç ve ödeme seçeneklerini kabul eder. Örnekler `examples/` klasöründedir.
-
-## Yol, köprü, tünel ve feribot detayları
-
-Ana yol listesi OSRM rota adımlarından oluşturulur. Feribotlar mümkün olduğunda routing mode üzerinden tespit edilir. Köprü ve tünel bilgisi rota adımlarındaki yol/tesis isimlerinden çıkarıldığı için faydalı bir rota özeti sunar ancak eksiksiz bir altyapı envanteri değildir.
-
-Ücretli yol fiyatları bu isim analizinden üretilmez; yapılandırılmış ücret sağlayıcısının verisinden gelir.
-
-## Lisans
-
-MIT
+SimpleRoute MIT lisansı ile sunulur ve geliştirmeye açıktır.

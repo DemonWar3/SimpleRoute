@@ -22,6 +22,14 @@ final class HttpClient
         return $this->requestJson('POST', $url, $payload, $headers);
     }
 
+    /** @param array<string, scalar> $fields @return array<string, mixed>|list<mixed> */
+    public function postFormJson(string $url, array $fields, array $headers = []): array
+    {
+        $body = http_build_query($fields, '', '&', PHP_QUERY_RFC3986);
+        $requestHeaders = array_merge(['Content-Type: application/x-www-form-urlencoded; charset=UTF-8'], $headers);
+        return $this->requestJsonBody('POST', $url, $body, $requestHeaders);
+    }
+
     /** @param array<string, mixed>|null $payload @return array<string, mixed>|list<mixed> */
     private function requestJson(string $method, string $url, ?array $payload, array $headers): array
     {
@@ -38,6 +46,26 @@ final class HttpClient
                 throw new \RuntimeException('Unable to encode JSON request body.');
             }
             $requestHeaders[] = 'Content-Type: application/json';
+        }
+
+        return $this->requestJsonBody($method, $url, $body, $requestHeaders);
+    }
+
+    /** @return array<string, mixed>|list<mixed> */
+    private function requestJsonBody(string $method, string $url, ?string $body, array $requestHeaders): array
+    {
+        $userAgent = (string) $this->config->get('http.user_agent', 'SimpleRoute/1.0');
+        $hasUserAgent = false;
+        $hasAccept = false;
+        foreach ($requestHeaders as $header) {
+            $hasUserAgent = $hasUserAgent || str_starts_with(strtolower($header), 'user-agent:');
+            $hasAccept = $hasAccept || str_starts_with(strtolower($header), 'accept:');
+        }
+        if (!$hasAccept) {
+            $requestHeaders[] = 'Accept: application/json';
+        }
+        if (!$hasUserAgent) {
+            $requestHeaders[] = 'User-Agent: ' . $userAgent;
         }
 
         $attempts = 2;
