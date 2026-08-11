@@ -1,0 +1,16 @@
+{
+  "name": "simpleroute/simpleroute",
+  "description": "Lightweight PHP route planner, REST API and SDK built around OpenStreetMap-compatible services.",
+  "type": "project",
+  "license": "MIT",
+  "require": {
+    "php": ">=8.1",
+    "ext-json": "*"
+  },
+  "autoload": {
+    "psr-4": {
+      "SimpleRoute\\": "src/",
+      "SimpleRoute\\Sdk\\": "sdk/"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>SimpleRoute JS SDK example</title></head>
+<body>
+<pre id="output">Loading…</pre>
+<script type="module">
+  import { SimpleRouteClient } from '../sdk/simpleroute.js';
+  const client = new SimpleRouteClient('http://localhost/simpleroute');
+  const output = document.querySelector('#output');
+
+  try {
+    const data = await client.route('Taksim Square, Istanbul', 'Kadikoy, Istanbul');
+    output.textContent = JSON.stringify(data, null, 2);
+  } catch (error) {
+    output.textContent = error.message;
+  }
+</script>
+</body>
+</html>
